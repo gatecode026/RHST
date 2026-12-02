@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { blogPath } from '@/lib/urls';
 import { PUBLIC_API_CACHE_HEADERS } from '@/lib/cacheHeaders';
 
 export const dynamic = 'force-dynamic';
@@ -140,7 +141,7 @@ export async function GET() {
       title: doc.title,
       excerpt: doc.excerpt || '',
       image: doc.image || 'https://ik.imagekit.io/zp0tch54w/RHST/wmremove-transformed.png',
-      link: `/blog/${doc._id.toString()}`,
+      link: blogPath(doc),
       category: doc.category || 'Laptops & Computers',
       tags: doc.tags || '',
       authorName: doc.authorName || 'Admin Team',

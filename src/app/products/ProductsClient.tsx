@@ -10,7 +10,9 @@ import Brands from '@/components/Brands';
 import Footer from '@/components/Footer';
 import ContactForm from '@/components/ContactForm';
 import EnquiryModal, { EnquiryProduct } from '@/components/EnquiryModal';
-import { useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import QuerySync from '@/components/QuerySync';
+import { LEGACY_PRODUCT_CATEGORIES, ProductFilters, findCategoryName, parseProductPathname, productListPath, productPath, slugify } from '@/lib/urls';
 import styles from './Products.module.css';
 
 // Fallback static products are removed. The catalog relies on live MongoDB database records.
@@ -42,39 +44,50 @@ interface ProductsClientProps {
   initialTotal?: number;
   initialCategories?: any[];
   initialBrands?: any[];
+  initialCategory?: string;
+  initialPage?: number;
+  initialBrand?: string;
+  initialSeller?: string;
+  /** Page content shown between the catalog and the footer */
+  children?: React.ReactNode;
 }
+
+// Let modified clicks (open in new tab/window) use the link; handle plain clicks in place
+const isModifiedClick = (e: React.MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
 
 function ProductsCatalogContent({
   initialProducts = [],
   initialTotal = 0,
   initialCategories = [],
-  initialBrands = []
+  initialBrands = [],
+  initialCategory = 'All',
+  initialPage = 1,
+  initialBrand,
+  initialSeller,
+  children
 }: ProductsClientProps) {
-  const searchParams = useSearchParams();
+  // The URL is the source of truth for every filter and the page number
+  const pathname = usePathname();
+  const { categorySlug, filters, page: currentPage } = parseProductPathname(pathname);
+  const [queryString, setQueryString] = useState('');
+  const query = new URLSearchParams(queryString);
+  const brandSlug = filters.brand || null;
+  const sellerSlug = filters.supplier || null;
+  const activePriceRange = query.get('price');
+  const sortOption = query.get('sort') || 'default';
+  const searchQuery = query.get('search') || '';
 
   // Filter local states
-  const [searchQuery, setSearchQuery] = useState('');
   const [typedSearch, setTypedSearch] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [activeBrand, setActiveBrand] = useState('All');
-  const [activeSeller, setActiveSeller] = useState('All');
-  const [activePriceRange, setActivePriceRange] = useState<string | null>(null);
-  const [sortOption, setSortOption] = useState('default');
-  const [currentPage, setCurrentPage] = useState(1);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   // Enquiry modal state
   const [selectedProductForEnquiry, setSelectedProductForEnquiry] = useState<EnquiryProduct | null>(null);
 
-  // Sync category with URL query parameter
+  // Keep the search box in step with the URL (reload, back and forward)
   useEffect(() => {
-    const category = searchParams.get('category');
-    if (category) {
-      setActiveCategory(category);
-    } else {
-      setActiveCategory('All');
-    }
-  }, [searchParams]);
+    setTypedSearch(searchQuery);
+  }, [searchQuery]);
 
   // Dynamic products states initialized with SSR data for instant raw HTML rendering
   const [products, setProducts] = useState<any[]>(initialProducts);
@@ -91,6 +104,45 @@ function ProductsCatalogContent({
   }>({ total: initialTotal || 0, categories: {}, brands: {}, sellers: {}, priceRanges: {} });
   const [loading, setLoading] = useState(false);
   const isInitialMount = useRef(true);
+
+  const activeCategory = categorySlug
+    ? findCategoryName(categorySlug, [
+        initialCategory,
+        ...initialCategories.map((c: any) => c.name),
+        ...dbCategories.map((c: any) => c.name),
+        ...LEGACY_PRODUCT_CATEGORIES
+      ]) || categorySlug
+    : 'All';
+
+  const currentFilters: ProductFilters = {
+    brand: brandSlug,
+    supplier: sellerSlug,
+    price: activePriceRange,
+    sort: sortOption,
+    search: searchQuery
+  };
+
+  // URL for the current view with some filters changed. Changing a filter returns to page 1.
+  const hrefFor = (changes: ProductFilters & { category?: string; page?: number } = {}) => {
+    const { category = activeCategory, page = 1, ...changed } = changes;
+    return productListPath(category, page, { ...currentFilters, ...changed });
+  };
+
+  // Update the URL without remounting the page
+  const goTo = (changes: ProductFilters & { category?: string; page?: number }) => {
+    const url = hrefFor(changes);
+    if (url !== window.location.pathname + window.location.search) {
+      window.history.pushState(null, '', url);
+    }
+  };
+
+  const isSameSlug = (slug: string | null, key: string) =>
+    key === 'All' ? slug === null : slug === slugify(key);
+
+  const handleLinkClick = (e: React.MouseEvent) => {
+    if (isModifiedClick(e)) e.stopPropagation();
+    else e.preventDefault();
+  };
 
   // Load initial catalog metadata (categories, brands, fast cached facet counts)
   useEffect(() => {
@@ -144,13 +196,13 @@ function ProductsCatalogContent({
     // If we already rendered SSR products on initial load and no search/filter is active, avoid duplicate network fetch
     if (isInitialMount.current) {
       isInitialMount.current = false;
-      const hasFilter = (activeCategory && activeCategory !== 'All') ||
-        (activeBrand && activeBrand !== 'All') ||
-        (activeSeller && activeSeller !== 'All') ||
+      const hasFilter = activeCategory !== initialCategory ||
+        brandSlug !== (initialBrand || null) ||
+        sellerSlug !== (initialSeller || null) ||
         activePriceRange ||
         (sortOption && sortOption !== 'default') ||
         searchQuery.trim() ||
-        currentPage !== 1;
+        currentPage !== initialPage;
 
       if (!hasFilter && initialProducts.length > 0) {
         return;
@@ -165,8 +217,8 @@ function ProductsCatalogContent({
         params.set('page', String(currentPage));
         params.set('limit', '24');
         if (activeCategory && activeCategory !== 'All') params.set('category', activeCategory);
-        if (activeBrand && activeBrand !== 'All') params.set('brand', activeBrand);
-        if (activeSeller && activeSeller !== 'All') params.set('seller', activeSeller);
+        if (brandSlug) params.set('brandSlug', brandSlug);
+        if (sellerSlug) params.set('sellerSlug', sellerSlug);
         if (activePriceRange) params.set('priceRange', activePriceRange);
         if (sortOption && sortOption !== 'default') params.set('sort', sortOption);
         if (searchQuery.trim()) params.set('search', searchQuery.trim());
@@ -193,7 +245,7 @@ function ProductsCatalogContent({
     return () => {
       isCancelled = true;
     };
-  }, [currentPage, activeCategory, activeBrand, activeSeller, activePriceRange, sortOption, searchQuery]);
+  }, [currentPage, activeCategory, brandSlug, sellerSlug, activePriceRange, sortOption, searchQuery]);
 
   const categoriesList = useMemo(() => {
     const list = [{ key: 'All', display: 'All' }];
@@ -352,20 +404,13 @@ function ProductsCatalogContent({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSearchQuery(typedSearch);
-    setCurrentPage(1);
+    goTo({ search: typedSearch.trim() });
   };
 
   // Reset all filters
   const handleResetFilters = () => {
-    setSearchQuery('');
     setTypedSearch('');
-    setActiveCategory('All');
-    setActiveBrand('All');
-    setActiveSeller('All');
-    setActivePriceRange(null);
-    setSortOption('default');
-    setCurrentPage(1);
+    goTo({ category: 'All', brand: null, supplier: null, price: null, sort: null, search: null });
   };
 
   const itemsPerPage = 24;
@@ -393,6 +438,24 @@ function ProductsCatalogContent({
     return pages;
   };
 
+  const handlePageClick = (e: React.MouseEvent, page: number) => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
+    goTo({ page });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const renderPageControl = (page: number, text: string, label: string, disabled: boolean) => {
+    const className = `${styles.pageBtn} ${styles.prevNextBtn}`;
+    return disabled ? (
+      <button className={className} disabled aria-label={label}>{text}</button>
+    ) : (
+      <a href={hrefFor({ page })} className={className} aria-label={label} onClick={(e) => handlePageClick(e, page)}>
+        {text}
+      </a>
+    );
+  };
+
   // Dynamic counts for sidebar widgets
   const getCategoryCount = (catName: string) => {
     if (catName === 'All') return facetCounts.total || totalProducts;
@@ -415,6 +478,10 @@ function ProductsCatalogContent({
 
   return (
     <>
+      <Suspense fallback={null}>
+        <QuerySync onChange={setQueryString} />
+      </Suspense>
+
       {/* Navigation Header */}
       <Header />
 
@@ -449,8 +516,7 @@ function ProductsCatalogContent({
                       className={styles.sortSelect}
                       value={sortOption}
                       onChange={(e) => {
-                        setSortOption(e.target.value);
-                        setCurrentPage(1);
+                        goTo({ sort: e.target.value });
                       }}
                     >
                       <option value="default">Default Sorting</option>
@@ -489,7 +555,7 @@ function ProductsCatalogContent({
                     {paginatedProducts.map((prod) => (
                       <div key={prod.id} className={styles.card}>
                         <Link prefetch={false} 
-                          href={`/products/${prod.slug || prod.id}`} 
+                          href={productPath(prod)} 
                           className={styles.imageLink}
                           onClick={() => {
                             sessionStorage.setItem('scroll_pos_before_product_detail', JSON.stringify({
@@ -504,7 +570,7 @@ function ProductsCatalogContent({
                         </Link>
                         <div className={styles.info}>
                           <Link prefetch={false} 
-                            href={`/products/${prod.slug || prod.id}`} 
+                            href={productPath(prod)} 
                             className={styles.nameLink}
                             onClick={() => {
                               sessionStorage.setItem('scroll_pos_before_product_detail', JSON.stringify({
@@ -593,49 +659,24 @@ function ProductsCatalogContent({
                   </div>
                 )}
 
-                {/* Pagination */}
+                {/* Pagination (real links so search engines can crawl every page) */}
                 {totalPages > 1 && (
                   <div className={styles.pagination}>
-                    <button
-                      className={`${styles.pageBtn} ${styles.prevNextBtn}`}
-                      disabled={currentPage === 1}
-                      onClick={() => {
-                        if (currentPage > 1) {
-                          setCurrentPage(prev => prev - 1);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }
-                      }}
-                      aria-label="Previous Page"
-                    >
-                      Prev
-                    </button>
+                    {renderPageControl(currentPage - 1, 'Prev', 'Previous Page', currentPage === 1)}
 
                     {getPageNumbers().map((pageNum) => (
-                      <button
+                      <a
                         key={pageNum}
+                        href={hrefFor({ page: pageNum })}
                         className={`${styles.pageBtn} ${currentPage === pageNum ? styles.activePageBtn : ''}`}
-                        onClick={() => {
-                          setCurrentPage(pageNum);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
+                        aria-current={currentPage === pageNum ? 'page' : undefined}
+                        onClick={(e) => handlePageClick(e, pageNum)}
                       >
                         {pageNum}
-                      </button>
+                      </a>
                     ))}
 
-                    <button
-                      className={`${styles.pageBtn} ${styles.prevNextBtn}`}
-                      disabled={currentPage === totalPages}
-                      onClick={() => {
-                        if (currentPage < totalPages) {
-                          setCurrentPage(prev => prev + 1);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }
-                      }}
-                      aria-label="Next Page"
-                    >
-                      Next
-                    </button>
+                    {renderPageControl(currentPage + 1, 'Next', 'Next Page', currentPage >= totalPages)}
                   </div>
                 )}
 
@@ -668,14 +709,13 @@ function ProductsCatalogContent({
                     {categoriesList.map((cat) => (
                       <li
                         key={cat.key}
-                        className={`${styles.widgetItem} ${activeCategory === cat.key ? styles.activeWidgetItem : ''}`}
-                        onClick={() => {
-                          setActiveCategory(cat.key);
-                          setCurrentPage(1);
-                        }}
+                        className={`${styles.widgetItem} ${slugify(activeCategory) === slugify(cat.key) ? styles.activeWidgetItem : ''}`}
+                        onClick={() => goTo({ category: cat.key })}
                       >
-                        <span>{cat.display}</span>
-                        <span className={styles.itemCount}>{getCategoryCount(cat.key)}</span>
+                        <a href={hrefFor({ category: cat.key })} onClick={handleLinkClick} style={{ display: 'contents', color: 'inherit' }}>
+                          <span>{cat.display}</span>
+                          <span className={styles.itemCount}>{getCategoryCount(cat.key)}</span>
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -688,16 +728,15 @@ function ProductsCatalogContent({
                     {brandsList.map((brand) => (
                       <li
                         key={brand.key}
-                        className={`${styles.widgetItem} ${activeBrand === brand.key ? styles.activeWidgetItem : ''}`}
-                        onClick={() => {
-                          setActiveBrand(brand.key);
-                          setCurrentPage(1);
-                        }}
+                        className={`${styles.widgetItem} ${isSameSlug(brandSlug, brand.key) ? styles.activeWidgetItem : ''}`}
+                        onClick={() => goTo({ brand: brand.key })}
                       >
-                        <span>{brand.display}</span>
-                        {brand.key !== 'All' && (
-                          <span className={styles.itemCount}>{getBrandCount(brand.key)}</span>
-                        )}
+                        <a href={hrefFor({ brand: brand.key })} onClick={handleLinkClick} style={{ display: 'contents', color: 'inherit' }}>
+                          <span>{brand.display}</span>
+                          {brand.key !== 'All' && (
+                            <span className={styles.itemCount}>{getBrandCount(brand.key)}</span>
+                          )}
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -710,16 +749,15 @@ function ProductsCatalogContent({
                     {sellersList.map((seller) => (
                       <li
                         key={seller.key}
-                        className={`${styles.widgetItem} ${activeSeller === seller.key ? styles.activeWidgetItem : ''}`}
-                        onClick={() => {
-                          setActiveSeller(seller.key);
-                          setCurrentPage(1);
-                        }}
+                        className={`${styles.widgetItem} ${isSameSlug(sellerSlug, seller.key) ? styles.activeWidgetItem : ''}`}
+                        onClick={() => goTo({ supplier: seller.key })}
                       >
-                        <span style={{ fontSize: '13px' }}>{seller.display}</span>
-                        {seller.key !== 'All' && (
-                          <span className={styles.itemCount}>{getSellerCount(seller.key)}</span>
-                        )}
+                        <a href={hrefFor({ supplier: seller.key })} onClick={handleLinkClick} style={{ display: 'contents', color: 'inherit' }}>
+                          <span style={{ fontSize: '13px' }}>{seller.display}</span>
+                          {seller.key !== 'All' && (
+                            <span className={styles.itemCount}>{getSellerCount(seller.key)}</span>
+                          )}
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -744,8 +782,7 @@ function ProductsCatalogContent({
                           key={range.key}
                           className={`${styles.widgetItem} ${isActive ? styles.activeWidgetItem : ''}`}
                           onClick={() => {
-                            setActivePriceRange(range.key === 'All' ? null : range.key);
-                            setCurrentPage(1);
+                            goTo({ price: range.key === 'All' ? null : range.key });
                           }}
                         >
                           <span>{range.display}</span>
@@ -824,6 +861,8 @@ function ProductsCatalogContent({
 
       </main>
 
+      {children}
+
       {/* Structured Dark Footer */}
       <Footer />
 
@@ -873,15 +912,16 @@ function ProductsCatalogContent({
               {categoriesList.map((cat) => (
                 <li
                   key={cat.key}
-                  className={`${styles.widgetItem} ${activeCategory === cat.key ? styles.activeWidgetItem : ''}`}
+                  className={`${styles.widgetItem} ${slugify(activeCategory) === slugify(cat.key) ? styles.activeWidgetItem : ''}`}
                   onClick={() => {
-                    setActiveCategory(cat.key);
-                    setCurrentPage(1);
+                    goTo({ category: cat.key });
                     setIsMobileFilterOpen(false);
                   }}
                 >
-                  <span>{cat.display}</span>
-                  <span className={styles.itemCount}>{getCategoryCount(cat.key)}</span>
+                  <a href={hrefFor({ category: cat.key })} onClick={handleLinkClick} style={{ display: 'contents', color: 'inherit' }}>
+                    <span>{cat.display}</span>
+                    <span className={styles.itemCount}>{getCategoryCount(cat.key)}</span>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -894,17 +934,18 @@ function ProductsCatalogContent({
               {brandsList.map((brand) => (
                 <li
                   key={brand.key}
-                  className={`${styles.widgetItem} ${activeBrand === brand.key ? styles.activeWidgetItem : ''}`}
+                  className={`${styles.widgetItem} ${isSameSlug(brandSlug, brand.key) ? styles.activeWidgetItem : ''}`}
                   onClick={() => {
-                    setActiveBrand(brand.key);
-                    setCurrentPage(1);
-                    setIsMobileFilterOpen(false);
-                  }}
+                      goTo({ brand: brand.key });
+                      setIsMobileFilterOpen(false);
+                    }}
                 >
-                  <span>{brand.display}</span>
-                  {brand.key !== 'All' && (
-                    <span className={styles.itemCount}>{getBrandCount(brand.key)}</span>
-                  )}
+                  <a href={hrefFor({ brand: brand.key })} onClick={handleLinkClick} style={{ display: 'contents', color: 'inherit' }}>
+                    <span>{brand.display}</span>
+                    {brand.key !== 'All' && (
+                      <span className={styles.itemCount}>{getBrandCount(brand.key)}</span>
+                    )}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -929,8 +970,7 @@ function ProductsCatalogContent({
                     key={range.key}
                     className={`${styles.widgetItem} ${isActive ? styles.activeWidgetItem : ''}`}
                     onClick={() => {
-                      setActivePriceRange(range.key === 'All' ? null : range.key);
-                      setCurrentPage(1);
+                      goTo({ price: range.key === 'All' ? null : range.key });
                       setIsMobileFilterOpen(false);
                     }}
                   >
@@ -954,13 +994,5 @@ function ProductsCatalogContent({
 }
 
 export default function ProductsClient(props: ProductsClientProps) {
-  return (
-    <Suspense fallback={
-      <div style={{ textAlign: 'center', padding: '4rem 0', color: 'var(--gray)' }}>
-        <h3 style={{ fontSize: '20px', fontWeight: 300 }}>Loading Catalog...</h3>
-      </div>
-    }>
-      <ProductsCatalogContent {...props} />
-    </Suspense>
-  );
+  return <ProductsCatalogContent {...props} />;
 }

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 import { getDb } from '@/lib/mongodb';
 import { isNonItCategory, isNonItSlug } from '@/lib/nonItFilter';
+import { SUPPLIER_CATEGORIES, blogPath, productListPath, productPath, supplierListPath } from '@/lib/urls';
 
 // Cache sitemap for 1 hour to optimize crawler response time while keeping entries auto-updated
 export const revalidate = 3600;
@@ -122,6 +123,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  const supplierCategoryRoutes: MetadataRoute.Sitemap = SUPPLIER_CATEGORIES.map((category) => ({
+    url: `${base}${supplierListPath(category)}`,
+    lastModified: now,
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+
   // Helper to filter out garbage or non-standard category names
   const isGarbageCategory = (name: string) => {
     if (!name || typeof name !== 'string') return true;
@@ -160,7 +168,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
       const validCategories = categories.filter((c: any) => !isGarbageCategory(c.name) && !isNonItCategory(c.name));
       categoryRoutes = validCategories.map((c: any) => ({
-        url: `${base}/products?category=${encodeURIComponent(c.name)}`,
+        url: `${base}${productListPath(c.name)}`,
         lastModified: c.updatedAt ? new Date(c.updatedAt) : now,
         changeFrequency: 'weekly' as const,
         priority: 0.8,
@@ -199,7 +207,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             p._id.toString();
 
           return {
-            url: `${base}/products/${slug}`,
+            url: `${base}${productPath({ slug, category: p.category || 'Hardware' })}`,
             lastModified: p.updatedAt ? new Date(p.updatedAt) : (p.createdAt ? new Date(p.createdAt) : now),
             changeFrequency: 'weekly' as const,
             priority: 0.8,
@@ -219,6 +227,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           {
             projection: {
               id: 1,
+              title: 1,
               updatedAt: 1,
               createdAt: 1,
               _id: 1,
@@ -228,7 +237,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .toArray();
 
       blogRoutes = blogs.map((b: any) => ({
-        url: `${base}/blog/${b.id || b._id.toString()}`,
+        url: `${base}${blogPath(b)}`,
         lastModified: b.updatedAt ? new Date(b.updatedAt) : (b.createdAt ? new Date(b.createdAt) : now),
         changeFrequency: 'monthly' as const,
         priority: 0.7,
@@ -237,12 +246,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       console.warn('Failed to fetch blogs for sitemap:', blogErr);
     }
 
+    // Several DB records can share a slug, so keep only the first entry for each URL
+    const seen = new Set<string>();
+
     return [
       ...staticRoutes,
       ...categoryRoutes,
+      ...supplierCategoryRoutes,
       ...blogRoutes,
       ...productRoutes,
-    ];
+    ].filter((entry) => {
+      if (seen.has(entry.url)) return false;
+      seen.add(entry.url);
+      return true;
+    });
   } catch (err) {
     console.error('Error constructing dynamic sitemap:', err);
     // Safe fallback to static routes to avoid 500 error

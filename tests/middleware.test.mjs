@@ -24,8 +24,21 @@ test('non-IT category filter on /suppliers is redirected too', () => {
   assert.equal(run('/suppliers?category=Shoes').status, 301);
 });
 
-test('legitimate IT categories pass through', () => {
-  for (const p of ['/products?category=Electronics', '/suppliers?category=Laptops%20%26%20Computers']) {
+test('legitimate IT categories move permanently to their clean path URLs', () => {
+  const target = (p) => {
+    const res = run(p);
+    assert.equal(res.status, 301, p);
+    const loc = new URL(res.headers.get('location'));
+    return loc.pathname + loc.search;
+  };
+  assert.equal(target('/products?category=Electronics'), '/products/electronics');
+  assert.equal(target('/products?category=Keyboard%20%26%20Mouse&page=2'), '/products/keyboard-mouse/page/2');
+  assert.equal(target('/suppliers?category=Laptops%20%26%20Computers'), '/suppliers/laptops-computers');
+  assert.equal(target('/blog?tag=gaming'), '/blog/tag/gaming');
+});
+
+test('clean listing paths pass through', () => {
+  for (const p of ['/products/electronics', '/products/electronics/page/2', '/products/electronics/brand/asus']) {
     assert.equal(run(p).headers.get('x-middleware-next'), '1', p);
   }
 });
@@ -51,6 +64,8 @@ test('matcher: plain /products and /suppliers visits do NOT invoke the middlewar
     const entry = config.matcher.find((m) => typeof m !== 'string' && m.source === route);
     assert.ok(entry, `${route} must have a conditional matcher`);
     assert.deepEqual(entry.has, [{ type: 'query', key: 'category' }]);
+    // Every other legacy filter key (brand, seller, state, page) is matched conditionally too
+    assert.ok(config.matcher.every((m) => typeof m === 'string' || (m.has && m.has.length === 1)));
   }
   assert.ok(sources.includes('/products/:path+'), 'every product slug must still be checked for the 410 rule');
 });

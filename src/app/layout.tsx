@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
+import Script from "next/script";
 import { CartProvider } from "@/context/CartContext";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
@@ -18,6 +19,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: SITE_URL,
   },
+  // Google Search Console ownership verification (rendered as <meta name="google-site-verification">)
+  verification: {
+    google: "8c-Yw1zbOsp2AsYWdXpdQ5_4cBXZu5vCAk7QDjQQPzA",
+  },
   icons: {
     icon: "/images/logo.png",
   }
@@ -31,6 +36,17 @@ export default function RootLayout({
   return (
     <html lang="en" className={outfit.variable} suppressHydrationWarning>
       <body suppressHydrationWarning>
+        {/* Google Analytics 4 (loaded after the page is interactive so it doesn't block rendering) */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-M9BS40H8MK"
+          strategy="afterInteractive"
+        />
+        <Script id="ga4-init" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-M9BS40H8MK');`}
+        </Script>
         <CartProvider>
           {children}
         </CartProvider>

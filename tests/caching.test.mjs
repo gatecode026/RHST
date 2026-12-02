@@ -24,10 +24,11 @@ test('public API cache headers are shared-cacheable and never private', () => {
   assert.doesNotMatch(cc, /private|no-store/);
 });
 
-test('a single product edit never invalidates every cached product page', () => {
-  const patterns = (targets) => targets.filter((t) => Array.isArray(t));
-  assert.deepEqual(patterns(PAGES_USING.products), [], 'single edits must refresh only that product via revalidateProductPages()');
-  assert.deepEqual(patterns(PAGES_USING.productsBulk), [['/products/[id]', 'page']], 'bulk imports refresh all product pages');
+test('product edits refresh the product and listing routes (category/brand/supplier URLs share them)', () => {
+  const patterns = (targets) => targets.filter((t) => Array.isArray(t)).map((t) => t[0]);
+  const expected = ['/products/[id]', '/products/[id]/[...rest]'];
+  assert.deepEqual(patterns(PAGES_USING.products), expected);
+  assert.deepEqual(patterns(PAGES_USING.productsBulk), expected, 'bulk imports refresh all product pages');
 });
 
 test('every admin-managed collection refreshes the pages that display it', () => {
@@ -57,15 +58,19 @@ test('public read endpoints send cache headers', () => {
 });
 
 test('the product page keeps its single cached lookup and its ISR settings', () => {
-  const page = readFileSync(path.join(src, 'app/products/[id]/page.tsx'), 'utf8');
-  assert.match(page, /const getProduct = cache\(/, 'metadata + page must share one lookup');
-  assert.match(page, /export const revalidate = \d+/);
-  assert.match(page, /export async function generateStaticParams/);
-  assert.doesNotMatch(page, /force-dynamic/);
+  // The lookup lives in ProductView; the route files carry the ISR settings.
+  const view = readFileSync(path.join(src, 'app/products/ProductView.tsx'), 'utf8');
+  assert.match(view, /const getProduct = cache\(/, 'metadata + page must share one lookup');
+  for (const file of ['app/products/[id]/page.tsx', 'app/products/[id]/[...rest]/page.tsx']) {
+    const page = readFileSync(path.join(src, file), 'utf8');
+    assert.match(page, /export const revalidate = \d+/, file);
+    assert.match(page, /export async function generateStaticParams/, file);
+    assert.doesNotMatch(page, /force-dynamic/, file);
+  }
 });
 
 test('slug fallback never loads every product document again', () => {
-  for (const file of ['app/products/[id]/page.tsx', 'app/api/products/[id]/route.ts']) {
+  for (const file of ['app/products/ProductView.tsx', 'app/api/products/[id]/route.ts']) {
     const code = readFileSync(path.join(src, file), 'utf8');
     assert.doesNotMatch(code, /collection\('products'\)\s*\.find\(\)\s*\.toArray\(\)/, file);
     assert.doesNotMatch(code, /find\(\{\}, \{ projection: \{ slug: 1, name: 1 \} \}\)/, file);

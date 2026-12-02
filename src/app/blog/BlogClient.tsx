@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import QuerySync from '@/components/QuerySync';
+import { BlogFilters, blogListPath, blogPath, parseBlogPathname, slugify } from '@/lib/urls';
 import Header from '@/components/Header';
 import CustomerReviews from '@/components/CustomerReviews';
 import OurBlog from '@/components/OurBlog';
@@ -13,11 +16,24 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
   const [blogs, setBlogs] = useState<any[]>(initialBlogs);
   const [loading, setLoading] = useState(false);
   const isInitialMount = useRef(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [sortOption, setSortOption] = useState('latest');
-  const [currentPage, setCurrentPage] = useState(1);
+  // The URL is the source of truth for the filters and the page number
+  const pathname = usePathname();
+  const { filters, page: currentPage } = parseBlogPathname(pathname);
+  const [queryString, setQueryString] = useState('');
+  const query = new URLSearchParams(queryString);
+  const selectedCategory = filters.category || null;
+  const selectedTag = filters.tag || null;
+  const sortOption = query.get('sort') || 'latest';
+  const searchQuery = query.get('search') || '';
+
+  const currentFilters: BlogFilters = { category: selectedCategory, tag: selectedTag, sort: sortOption, search: searchQuery };
+  const hrefFor = (changes: BlogFilters & { page?: number } = {}) => {
+    const { page = 1, ...changed } = changes;
+    return blogListPath(page, { ...currentFilters, ...changed });
+  };
+  const goTo = (changes: BlogFilters & { page?: number }, replace = false) => {
+    window.history[replace ? 'replaceState' : 'pushState'](null, '', hrefFor(changes));
+  };
   const itemsPerPage = 9;
 
   useEffect(() => {
@@ -49,11 +65,11 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
       post.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesCategory = selectedCategory
-      ? post.category?.toUpperCase() === selectedCategory.toUpperCase()
+      ? slugify(post.category) === selectedCategory
       : true;
 
     const matchesTag = selectedTag
-      ? (post.tags || '').toLowerCase().includes(selectedTag.toLowerCase())
+      ? (post.tags || '').split(',').some((tag: string) => slugify(tag) === selectedTag)
       : true;
 
     return matchesSearch && matchesCategory && matchesTag;
@@ -74,26 +90,31 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
 
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
+      goTo({ page });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  const handleCategorySelect = (cat: string | null) => {
-    setSelectedCategory(cat);
-    setSelectedTag(null);
-    setCurrentPage(1);
+  // Plain clicks update the page in place; modified clicks use the link
+  const handleLinkClick = (e: React.MouseEvent, action: () => void) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    action();
+  };
+
+  const handleCategorySelect = (cat: string) => {
+    goTo({ category: cat, tag: null });
   };
 
   const clearFilters = () => {
-    setSearchQuery('');
-    setSelectedCategory(null);
-    setSelectedTag(null);
-    setCurrentPage(1);
+    goTo({ category: null, tag: null, search: null });
   };
 
   return (
     <>
+      <Suspense fallback={null}>
+        <QuerySync onChange={setQueryString} />
+      </Suspense>
       <Header />
 
       <main style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -123,10 +144,7 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
                     placeholder="Search"
                     className={styles.searchInput}
                     value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setCurrentPage(1);
-                    }}
+                    onChange={(e) => goTo({ search: e.target.value }, true)}
                   />
                   <button className={styles.searchBtn} aria-label="Search">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -157,23 +175,23 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
                       { key: 'Television', label: 'Television' }
                     ].map(cat => (
                       <li key={cat.key}>
-                        <button
-                          onClick={() => handleCategorySelect(cat.key)}
+                        <a
+                          href={blogListPath(1, { category: cat.key })}
+                          onClick={(e) => handleLinkClick(e, () => handleCategorySelect(cat.key))}
                           className={styles.widgetLink}
                           style={{
-                            background: 'none',
-                            border: 'none',
+                            display: 'block',
                             cursor: 'pointer',
                             textAlign: 'left',
                             width: '100%',
                             padding: '4px 0',
-                            color: selectedCategory === cat.key ? 'var(--primary)' : 'inherit',
-                            fontWeight: selectedCategory === cat.key ? 600 : 300,
+                            color: selectedCategory === slugify(cat.key) ? 'var(--primary)' : 'inherit',
+                            fontWeight: selectedCategory === slugify(cat.key) ? 600 : 300,
                             fontFamily: 'inherit'
                           }}
                         >
                           {cat.label}
-                        </button>
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -203,7 +221,7 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
                   <select
                     className={styles.sortSelect}
                     value={sortOption}
-                    onChange={(e) => setSortOption(e.target.value)}
+                    onChange={(e) => goTo({ sort: e.target.value })}
                   >
                     <option value="latest">Latest</option>
                     <option value="oldest">Oldest</option>
@@ -224,7 +242,7 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
                     </div>
                   ) : (
                     paginatedBlogs.map((post) => {
-                      const blogUrl = post.link || `/blog/${post.id || post._id}`;
+                      const blogUrl = post.link || blogPath(post);
                       return (
                         <article key={post.id || post._id} className={styles.card}>
                           <Link prefetch={false} href={blogUrl} style={{ display: 'block', width: '100%' }}>
@@ -284,23 +302,25 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
                     {Array.from({ length: totalPages }).map((_, i) => {
                       const pNum = i + 1;
                       return (
-                        <span
+                        <a
                           key={pNum}
-                          onClick={() => handlePageChange(pNum)}
+                          href={hrefFor({ page: pNum })}
+                          onClick={(e) => handleLinkClick(e, () => handlePageChange(pNum))}
                           className={`${styles.pageNum} ${currentPage === pNum ? styles.activePage : ''}`}
                           style={{ cursor: 'pointer' }}
                         >
                           {pNum}
-                        </span>
+                        </a>
                       );
                     })}
-                    <span
-                      onClick={() => handlePageChange(currentPage + 1)}
+                    <a
+                      href={currentPage < totalPages ? hrefFor({ page: currentPage + 1 }) : undefined}
+                      onClick={(e) => handleLinkClick(e, () => handlePageChange(currentPage + 1))}
                       className={styles.nextBtn}
                       style={{ cursor: currentPage === totalPages ? 'not-allowed' : 'pointer', opacity: currentPage === totalPages ? 0.5 : 1 }}
                     >
                       Next
-                    </span>
+                    </a>
                   </nav>
                 )}
               </div>

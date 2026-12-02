@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import QuerySync from '@/components/QuerySync';
+import { SUPPLIER_CATEGORIES, SUPPLIER_STATES, SupplierFilters, findCategoryName, parseSupplierPathname, productListPath, supplierListPath } from '@/lib/urls';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import EnquiryModal, { EnquiryProduct } from '@/components/EnquiryModal';
@@ -28,44 +30,54 @@ interface Seller {
   status: string;
 }
 
-const TOP_CATEGORIES = [
-  'All',
-  "Speaker's",
-  'Laptops & Computers',
-  'Television',
-  'Electronics',
-  'Camera',
-  'Storage Devices',
-  'Keyboard & Mouse'
-];
-
-const MAJOR_STATES = [
-  'All',
-  'Maharashtra',
-  'Delhi',
-  'Karnataka',
-  'Gujarat',
-  'Tamil Nadu',
-  'Telangana',
-  'Rajasthan',
-  'Uttar Pradesh',
-  'Punjab',
-  'Haryana',
-  'West Bengal'
-];
+const TOP_CATEGORIES = ['All', ...SUPPLIER_CATEGORIES];
 
 interface SuppliersClientProps {
   initialSellers?: Seller[];
   initialTotal?: number;
   initialTotalPages?: number;
+  initialCategory?: string;
+  initialPage?: number;
+  initialState?: string;
 }
 
 function SuppliersCatalogContent({
   initialSellers = [],
   initialTotal = 0,
-  initialTotalPages = 1
+  initialTotalPages = 1,
+  initialCategory = 'All',
+  initialPage = 1,
+  initialState = 'All'
 }: SuppliersClientProps) {
-  const searchParams = useSearchParams();
+  // The URL is the source of truth for every filter and the page number
+  const pathname = usePathname();
+  const { categorySlug, filters, page: currentPage } = parseSupplierPathname(pathname);
+  const [queryString, setQueryString] = useState('');
+  const query = new URLSearchParams(queryString);
+  const activeCategory = categorySlug
+    ? findCategoryName(categorySlug, SUPPLIER_CATEGORIES) || categorySlug
+    : 'All';
+  const activeState = filters.state
+    ? findCategoryName(filters.state, SUPPLIER_STATES) || 'All'
+    : 'All';
+  const activeSort = query.get('sort') || 'rating';
+  const searchQuery = query.get('q') || '';
+
+  const currentFilters: SupplierFilters = { state: activeState, sort: activeSort, q: searchQuery };
+
+  // URL for the current view with some filters changed. Changing a filter returns to page 1.
+  const hrefFor = (changes: SupplierFilters & { category?: string; page?: number } = {}) => {
+    const { category = activeCategory, page = 1, ...changed } = changes;
+    return supplierListPath(category, page, { ...currentFilters, ...changed });
+  };
+
+  // Update the URL without remounting the page
+  const goTo = (changes: SupplierFilters & { category?: string; page?: number }) => {
+    const url = hrefFor(changes);
+    if (url !== window.location.pathname + window.location.search) {
+      window.history.pushState(null, '', url);
+    }
+  };
 
   const [sellers, setSellers] = useState<Seller[]>(initialSellers);
   const [total, setTotal] = useState(initialTotal || initialSellers.length);
@@ -73,39 +85,25 @@ function SuppliersCatalogContent({
   const [loading, setLoading] = useState(false);
   const isInitialMount = useRef(true);
 
-  // Filters state synced with URL params
-  const [activeCategory, setActiveCategory] = useState(searchParams.get('category') || 'All');
-  const [activeState, setActiveState] = useState(searchParams.get('state') || 'All');
-  const [activeSort, setActiveSort] = useState(searchParams.get('sort') || 'rating');
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
-  const [typedSearch, setTypedSearch] = useState(searchParams.get('q') || '');
-  const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get('page') || '1', 10));
+  const [typedSearch, setTypedSearch] = useState('');
 
   // Enquiry modal
   const [selectedSellerForEnquiry, setSelectedSellerForEnquiry] = useState<EnquiryProduct | null>(null);
 
-  // Sync state if URL changes externally
+  // Keep the search box in step with the URL (reload, back and forward)
   useEffect(() => {
-    const cat = searchParams.get('category');
-    if (cat) setActiveCategory(cat);
-    const q = searchParams.get('q');
-    if (q !== null) {
-      setSearchQuery(q);
-      setTypedSearch(q);
-    }
-    const page = searchParams.get('page');
-    if (page) setCurrentPage(parseInt(page, 10));
-  }, [searchParams]);
+    setTypedSearch(searchQuery);
+  }, [searchQuery]);
 
   // Fetch sellers when filters change
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
-      const hasFilter = (activeCategory && activeCategory !== 'All') ||
-        (activeState && activeState !== 'All') ||
+      const hasFilter = activeCategory !== initialCategory ||
+        activeState !== initialState ||
         (activeSort && activeSort !== 'rating') ||
         searchQuery.trim() ||
-        currentPage !== 1;
+        currentPage !== initialPage;
 
       if (!hasFilter && initialSellers.length > 0) {
         return;
@@ -152,20 +150,33 @@ function SuppliersCatalogContent({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setCurrentPage(1);
-    setSearchQuery(typedSearch);
+    goTo({ q: typedSearch.trim() });
   };
 
   const handleCategorySelect = (cat: string) => {
-    setActiveCategory(cat);
-    setCurrentPage(1);
+    goTo({ category: cat });
   };
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
-    setCurrentPage(newPage);
+    goTo({ page: newPage });
     window.scrollTo({ top: 340, behavior: 'smooth' });
   };
+
+  const handlePageClick = (e: React.MouseEvent, page: number) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    handlePageChange(page);
+  };
+
+  const renderPageControl = (page: number, text: string, label: string, disabled: boolean) =>
+    disabled ? (
+      <button className={styles.pageBtn} disabled aria-label={label}>{text}</button>
+    ) : (
+      <a href={hrefFor({ page })} className={styles.pageBtn} aria-label={label} onClick={(e) => handlePageClick(e, page)}>
+        {text}
+      </a>
+    );
 
   const renderPaginationButtons = () => {
     const buttons: (number | string)[] = [];
@@ -191,6 +202,9 @@ function SuppliersCatalogContent({
 
   return (
     <div className={styles.pageContainer}>
+      <Suspense fallback={null}>
+        <QuerySync onChange={setQueryString} />
+      </Suspense>
       <Header />
 
       {/* Hero Banner */}
@@ -245,14 +259,13 @@ function SuppliersCatalogContent({
             <select
               value={activeState}
               onChange={(e) => {
-                setActiveState(e.target.value);
-                setCurrentPage(1);
+                goTo({ state: e.target.value });
               }}
               className={styles.selectInput}
               aria-label="Filter by state"
             >
               <option value="All">All Locations & States</option>
-              {MAJOR_STATES.slice(1).map((st) => (
+              {SUPPLIER_STATES.map((st) => (
                 <option key={st} value={st}>{st}</option>
               ))}
             </select>
@@ -261,8 +274,7 @@ function SuppliersCatalogContent({
             <select
               value={activeSort}
               onChange={(e) => {
-                setActiveSort(e.target.value);
-                setCurrentPage(1);
+                goTo({ sort: e.target.value });
               }}
               className={styles.selectInput}
               aria-label="Sort suppliers"
@@ -278,13 +290,18 @@ function SuppliersCatalogContent({
         {/* Category Pills */}
         <div className={styles.categoryPills}>
           {TOP_CATEGORIES.map((cat) => (
-            <button
+            <a
               key={cat}
+              href={hrefFor({ category: cat })}
               className={`${styles.pill} ${activeCategory === cat ? styles.activePill : ''}`}
-              onClick={() => handleCategorySelect(cat)}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                handleCategorySelect(cat);
+              }}
             >
               {cat === 'All' ? 'All Categories (1,000+)' : cat}
-            </button>
+            </a>
           ))}
         </div>
 
@@ -299,11 +316,8 @@ function SuppliersCatalogContent({
             <p>Try searching for a different company name, city, or reset your filters.</p>
             <button
               onClick={() => {
-                setActiveCategory('All');
-                setActiveState('All');
-                setSearchQuery('');
                 setTypedSearch('');
-                setCurrentPage(1);
+                goTo({ category: 'All', state: null, q: null });
               }}
               className={styles.resetBtn}
             >
@@ -371,7 +385,7 @@ function SuppliersCatalogContent({
                 <div>
                   <div className={styles.cardActions}>
                     <Link
-                      href={`/products?seller=${encodeURIComponent(s.name)}`}
+                      href={productListPath(null, 1, { supplier: s.name })}
                       className={styles.viewProductsBtn}
                     >
                       <span>View Products</span>
@@ -411,14 +425,7 @@ function SuppliersCatalogContent({
         {/* Pagination Controls */}
         {!loading && totalPages > 1 && (
           <div className={styles.paginationWrapper}>
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className={styles.pageBtn}
-              aria-label="Previous Page"
-            >
-              ← Prev
-            </button>
+            {renderPageControl(currentPage - 1, '← Prev', 'Previous Page', currentPage === 1)}
 
             {renderPaginationButtons().map((p, idx) => {
               if (p === '...') {
@@ -430,24 +437,19 @@ function SuppliersCatalogContent({
               }
               const pageNum = p as number;
               return (
-                <button
+                <a
                   key={pageNum}
-                  onClick={() => handlePageChange(pageNum)}
+                  href={hrefFor({ page: pageNum })}
+                  onClick={(e) => handlePageClick(e, pageNum)}
                   className={`${styles.pageBtn} ${currentPage === pageNum ? styles.activePageBtn : ''}`}
+                  aria-current={currentPage === pageNum ? 'page' : undefined}
                 >
                   {pageNum}
-                </button>
+                </a>
               );
             })}
 
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className={styles.pageBtn}
-              aria-label="Next Page"
-            >
-              Next →
-            </button>
+            {renderPageControl(currentPage + 1, 'Next →', 'Next Page', currentPage >= totalPages)}
           </div>
         )}
       </main>
@@ -465,13 +467,5 @@ function SuppliersCatalogContent({
 }
 
 export default function SuppliersClient(props: SuppliersClientProps) {
-  return (
-    <Suspense fallback={
-      <div style={{ textAlign: 'center', padding: '5rem 0', color: '#64748b' }}>
-        <h3>Loading Verified Suppliers...</h3>
-      </div>
-    }>
-      <SuppliersCatalogContent {...props} />
-    </Suspense>
-  );
+  return <SuppliersCatalogContent {...props} />;
 }

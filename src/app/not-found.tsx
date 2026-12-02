@@ -47,7 +47,7 @@ export default function NotFound() {
               Popular IT Solutions & Services
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-              <Link href="/products?category=Hardware" style={{ fontSize: '13px', color: '#0284c7', textDecoration: 'none', padding: '4px 10px', background: '#f0f9ff', borderRadius: '6px' }}>
+              <Link href="/products/hardware" style={{ fontSize: '13px', color: '#0284c7', textDecoration: 'none', padding: '4px 10px', background: '#f0f9ff', borderRadius: '6px' }}>
                 Hardware & Servers
               </Link>
               <Link href="/services/it-support" style={{ fontSize: '13px', color: '#0284c7', textDecoration: 'none', padding: '4px 10px', background: '#f0f9ff', borderRadius: '6px' }}>

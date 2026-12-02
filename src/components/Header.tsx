@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import { productListPath, productPath } from '@/lib/urls';
 import styles from './Header.module.css';
 
 // No static products in Header. Search queries are fetched from the live MongoDB database.
@@ -69,7 +70,7 @@ export default function Header() {
     );
     return matched.map(cat => ({
       name: cat.name,
-      link: `/products?category=${encodeURIComponent(cat.name)}`
+      link: productListPath(cat.name)
     }));
   };
 
@@ -211,7 +212,7 @@ export default function Header() {
       name: p.name,
       price: typeof p.price === 'number' ? p.price : (parseInt(String(p.price).replace(/[^\d]/g, ''), 10) || 0),
       image: p.image,
-      link: `/products/${p.slug || p.id}`,
+      link: productPath(p),
       stock: p.stock !== undefined ? p.stock : 12
     }));
   };
@@ -234,7 +235,7 @@ export default function Header() {
           name: p.name,
           price: typeof p.price === 'number' ? p.price : (parseInt(String(p.price).replace(/[^\d]/g, ''), 10) || 0),
           image: p.image,
-          link: `/products/${p.slug || p.id}`,
+          link: productPath(p),
           stock: p.stock !== undefined ? p.stock : 12
         }));
         setSearchResults(formatted);
@@ -420,9 +421,8 @@ export default function Header() {
                     const subs = getSubcategories(mainCat);
                     return (
                       <div key={mainCat} className={styles.nestedDropdown}>
-                        <Link
-                          prefetch={false}
-                          href={`/products?category=${encodeURIComponent(mainCat)}`}
+                        <Link prefetch={false} 
+                          href={productListPath(mainCat)} 
                           className={styles.nestedDropdownBtn}
                         >
                           {mainCat} <span className={styles.rightChevron}>▸</span>
@@ -457,13 +457,13 @@ export default function Header() {
                   >
                     🏢 All 1,000+ Verified Suppliers →
                   </Link>
-                  <Link prefetch={false} href="/suppliers?category=Laptops%20%26%20Computers">Laptops & Computers Suppliers</Link>
-                  <Link prefetch={false} href="/suppliers?category=Electronics">Electronics & IT Hardware</Link>
-                  <Link prefetch={false} href="/suppliers?category=Television">Commercial Displays & Televisions</Link>
-                  <Link prefetch={false} href="/suppliers?category=Speaker%27s">Audio & Sound Systems</Link>
-                  <Link prefetch={false} href="/suppliers?category=Camera">Camera & Surveillance Equipment</Link>
-                  <Link prefetch={false} href="/suppliers?category=Storage%20Devices">Storage Devices & Networking</Link>
-                  <Link prefetch={false} href="/suppliers?category=Keyboard%20%26%20Mouse">Keyboard, Mouse & Peripherals</Link>
+                  <Link prefetch={false} href="/suppliers/laptops-computers">Laptops & Computers Suppliers</Link>
+                  <Link prefetch={false} href="/suppliers/electronics">Electronics & IT Hardware</Link>
+                  <Link prefetch={false} href="/suppliers/television">Commercial Displays & Televisions</Link>
+                  <Link prefetch={false} href="/suppliers/speakers">Audio & Sound Systems</Link>
+                  <Link prefetch={false} href="/suppliers/camera">Camera & Surveillance Equipment</Link>
+                  <Link prefetch={false} href="/suppliers/storage-devices">Storage Devices & Networking</Link>
+                  <Link prefetch={false} href="/suppliers/keyboard-mouse">Keyboard, Mouse & Peripherals</Link>
                 </div>
               </div>
               <div className={styles.dropdown}>
@@ -661,7 +661,7 @@ export default function Header() {
                 return (
                   <div key={mainCat} className={styles.mobileSubCategoryGroup}>
                     <Link
-                      href={`/products?category=${encodeURIComponent(mainCat)}`}
+                      href={productListPath(mainCat)}
                       className={styles.mobileMainCatLink}
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
@@ -698,12 +698,12 @@ export default function Header() {
             </Link>
             <div className={styles.mobileSubLinks}>
               <Link href="/suppliers" onClick={() => setIsMobileMenuOpen(false)} style={{ color: "#16a34a", fontWeight: 600 }}>All Verified Suppliers →</Link>
-              <Link prefetch={false} href="/suppliers?category=Laptops%20%26%20Computers" onClick={() => setIsMobileMenuOpen(false)}>Laptops & Computers</Link>
-              <Link prefetch={false} href="/suppliers?category=Electronics" onClick={() => setIsMobileMenuOpen(false)}>Electronics & IT Hardware</Link>
-              <Link prefetch={false} href="/suppliers?category=Television" onClick={() => setIsMobileMenuOpen(false)}>Televisions & Displays</Link>
-              <Link prefetch={false} href="/suppliers?category=Speaker%27s" onClick={() => setIsMobileMenuOpen(false)}>Audio & Speakers</Link>
-              <Link prefetch={false} href="/suppliers?category=Camera" onClick={() => setIsMobileMenuOpen(false)}>Camera & Optics</Link>
-              <Link prefetch={false} href="/suppliers?category=Storage%20Devices" onClick={() => setIsMobileMenuOpen(false)}>Storage Devices</Link>
+              <Link prefetch={false} href="/suppliers/laptops-computers" onClick={() => setIsMobileMenuOpen(false)}>Laptops & Computers</Link>
+              <Link prefetch={false} href="/suppliers/electronics" onClick={() => setIsMobileMenuOpen(false)}>Electronics & IT Hardware</Link>
+              <Link prefetch={false} href="/suppliers/television" onClick={() => setIsMobileMenuOpen(false)}>Televisions & Displays</Link>
+              <Link prefetch={false} href="/suppliers/speakers" onClick={() => setIsMobileMenuOpen(false)}>Audio & Speakers</Link>
+              <Link prefetch={false} href="/suppliers/camera" onClick={() => setIsMobileMenuOpen(false)}>Camera & Optics</Link>
+              <Link prefetch={false} href="/suppliers/storage-devices" onClick={() => setIsMobileMenuOpen(false)}>Storage Devices</Link>
             </div>
           </div>
 

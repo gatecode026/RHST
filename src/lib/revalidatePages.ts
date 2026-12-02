@@ -6,19 +6,26 @@ type Handler = (request: Request) => Promise<Response>;
 export type RevalidateTarget = string | readonly [string, 'page' | 'layout'];
 
 /** Pages that render data from each admin-managed collection. */
+// Product pages and category / brand / supplier listings share these dynamic routes
+// (/products/<category>/<product>, /products/<category>/page/2, ...).
+const PRODUCT_ROUTES: readonly RevalidateTarget[] = [
+  ['/products/[id]', 'page'],
+  ['/products/[id]/[...rest]', 'page']
+];
+
 export const PAGES_USING = {
-  // A single product edit: only the listing pages. The edited product's own page is refreshed by
-  // revalidateProductPages() so we don't invalidate every cached product page for one edit.
-  products: ['/', '/products'],
+  // A single product edit: the listing pages (home, /products and the category/brand/supplier listings).
+  // The edited product's own page is refreshed by revalidateProductPages().
+  products: ['/', '/products', ...PRODUCT_ROUTES],
   // Bulk import: many products can change at once, so refresh every cached product page too.
-  productsBulk: ['/', '/products', ['/products/[id]', 'page']],
-  categories: ['/', '/products'],
-  brands: ['/', '/products'],
+  productsBulk: ['/', '/products', ...PRODUCT_ROUTES],
+  categories: ['/', '/products', ...PRODUCT_ROUTES],
+  brands: ['/', '/products', ...PRODUCT_ROUTES],
   blogs: ['/', '/blog'],
   promoBanner: ['/'],
-  sellers: ['/suppliers'],
+  sellers: ['/suppliers', ['/suppliers/[...segments]', 'page']],
   // assign-all rewrites seller fields on every product
-  productSellers: ['/', '/products', '/suppliers', ['/products/[id]', 'page']],
+  productSellers: ['/', '/products', '/suppliers', ['/suppliers/[...segments]', 'page'], ...PRODUCT_ROUTES],
 } satisfies Record<string, readonly RevalidateTarget[]>;
 
 function revalidateTargets(targets: readonly RevalidateTarget[]) {
@@ -50,7 +57,9 @@ export function withRevalidate(handler: Handler, targets: readonly RevalidateTar
  */
 export function revalidateProductPages(...keys: Array<string | null | undefined>) {
   const paths = [...new Set(keys.filter((k): k is string => !!k))].map((k) => '/products/' + k);
-  revalidateTargets(paths);
+  // The page's real address is /products/<category>/<slug>, which isn't known here, so the
+  // category/product route is marked stale as well (each page is rebuilt on its next visit).
+  revalidateTargets([...paths, ...PRODUCT_ROUTES]);
 }
 
 export { revalidateTargets };
