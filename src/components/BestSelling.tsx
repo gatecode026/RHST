@@ -36,7 +36,7 @@ export default function BestSelling({ initialProducts = [] }: { initialProducts?
     if (initialProducts.length > 0) return;
     const fetchProducts = async () => {
       try {
-        const res = await fetch('/api/products?banner=true&limit=8', { cache: 'no-store' });
+        const res = await fetch('/api/products?banner=true&limit=8');
         const data = await res.json();
         if (data.success && Array.isArray(data.products)) {
           const seen = new Set<string>();
@@ -115,7 +115,7 @@ export default function BestSelling({ initialProducts = [] }: { initialProducts?
                   key={prod.id} 
                   className={styles.card}
                 >
-                  <Link 
+                  <Link prefetch={false} 
                     href={productPath(prod)} 
                     className={styles.imageWrapper}
                     onClick={() => {
@@ -138,7 +138,7 @@ export default function BestSelling({ initialProducts = [] }: { initialProducts?
                   </Link>
 
                   <div className={styles.info}>
-                    <Link 
+                    <Link prefetch={false} 
                       href={productPath(prod)}
                       style={{ textDecoration: 'none', color: 'inherit' }}
                     >

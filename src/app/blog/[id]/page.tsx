@@ -19,41 +19,44 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-// Finds a post by its title slug, or by the id used in older URLs
-const findBlog = cache(async (segment: string) => {
-  const db = await getDb();
-  const collection = db.collection('blogs');
+// One shared lookup for generateMetadata() and the page (cache() dedupes it per request).
+// Finds a post by its title slug, or by the id used in older URLs.
+// Returns null on any database error, which both callers already handle.
+const getBlogById = cache(async (segment: string) => {
+  try {
+    const db = await getDb();
+    const collection = db.collection('blogs');
 
-  const query: any = ObjectId.isValid(segment)
-    ? { $or: [{ _id: new ObjectId(segment) }, { id: segment }] }
-    : { id: segment };
+    const query: any = ObjectId.isValid(segment)
+      ? { $or: [{ _id: new ObjectId(segment) }, { id: segment }] }
+      : { id: segment };
 
-  const byId = await collection.findOne(query);
-  if (byId) return byId;
+    const byId = await collection.findOne(query);
+    if (byId) return byId;
 
-  const titles = await collection.find({}, { projection: { title: 1 } }).toArray();
-  const match = titles.find(b => slugify(b.title) === segment);
-  return match ? collection.findOne({ _id: match._id }) : null;
+    const titles = await collection.find({}, { projection: { title: 1 } }).toArray();
+    const match = titles.find(b => slugify(b.title) === segment);
+    return match ? await collection.findOne({ _id: match._id }) : null;
+  } catch (error) {
+    console.error("Error loading blog from database:", error);
+    return null;
+  }
 });
 
 // Dynamic route metadata query
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   let canonicalPath = `/blog/${id}`;
-  try {
-    const blog = await findBlog(id);
-    if (blog) {
-      canonicalPath = blogPath(blog);
-      return {
-        title: `${blog.title} | VALNQIX Blog`,
-        description: blog.excerpt || `Read the latest blog post "${blog.title}" on VALNQIX E-commerce & IT Solutions.`,
-        alternates: {
-          canonical: getCanonicalUrl(canonicalPath),
-        },
-      };
-    }
-  } catch (error) {
-    console.error("Error generating metadata:", error);
+  const blog = await getBlogById(id);
+  if (blog) {
+    canonicalPath = blogPath(blog);
+    return {
+      title: `${blog.title} | VALNQIX Blog`,
+      description: blog.excerpt || `Read the latest blog post "${blog.title}" on VALNQIX E-commerce & IT Solutions.`,
+      alternates: {
+        canonical: getCanonicalUrl(canonicalPath),
+      },
+    };
   }
   return {
     title: 'Blog Post | VALNQIX Blog',
@@ -69,26 +72,27 @@ export default async function BlogDetailPage({ params }: PageProps) {
   // Await the dynamic params as required by Next.js 15+
   const { id } = await params;
 
-  let blog: any = null;
+  const blog: any = await getBlogById(id);
   let prevPost: any = null;
   let nextPost: any = null;
 
-  try {
-    const db = await getDb();
-    const collection = db.collection('blogs');
-
-    blog = await findBlog(id);
-
-    if (blog) {
-      // Find previous and next posts from published list to build dynamic navigation
-      const allBlogs = await collection.find({ status: 'Published' }).sort({ sortOrder: 1, createdAt: -1 }).toArray();
+  if (blog) {
+    try {
+      const db = await getDb();
+      // Find previous and next posts from the published list to build navigation.
+      // Only the title is needed (plus _id, always returned) - not every article's full content.
+      const allBlogs = await db
+        .collection('blogs')
+        .find({ status: 'Published' }, { projection: { title: 1 } })
+        .sort({ sortOrder: 1, createdAt: -1 })
+        .toArray();
       const currentIndex = allBlogs.findIndex(b => b._id.toString() === blog._id.toString());
-      
+
       prevPost = currentIndex > 0 ? allBlogs[currentIndex - 1] : null;
       nextPost = currentIndex < allBlogs.length - 1 ? allBlogs[currentIndex + 1] : null;
+    } catch (error) {
+      console.error("Error loading blog navigation from database:", error);
     }
-  } catch (error) {
-    console.error("Error loading blog details from database:", error);
   }
 
   // Not found handler
@@ -335,7 +339,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
               {/* Prev / Next Article navigation links */}
               <div className={styles.articleNav}>
                 {prevPost ? (
-                  <Link href={blogPath(prevPost)} className={styles.navLink}>
+                  <Link prefetch={false} href={blogPath(prevPost)} className={styles.navLink}>
                     <span className={styles.navLinkText}>← Previous Post</span>
                     <span className={styles.navLinkTitle}>{prevPost.title}</span>
                   </Link>
@@ -343,7 +347,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                   <div style={{ flex: 1 }} />
                 )}
                 {nextPost ? (
-                  <Link href={blogPath(nextPost)} className={`${styles.navLink} ${styles.navLinkRight}`}>
+                  <Link prefetch={false} href={blogPath(nextPost)} className={`${styles.navLink} ${styles.navLinkRight}`}>
                     <span className={styles.navLinkText}>Next Post →</span>
                     <span className={styles.navLinkTitle}>{nextPost.title}</span>
                   </Link>

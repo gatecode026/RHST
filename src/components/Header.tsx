@@ -44,19 +44,13 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const {
-    cartItems,
     addToCart,
-    removeFromCart,
-    updateQty,
-    clearCart,
     logoutCleanup,
     isCartOpen,
-    setIsCartOpen,
     isWishlistOpen,
     setIsWishlistOpen,
     isSearchOpen,
     setIsSearchOpen,
-    subtotal,
     wishlistItems,
     removeFromWishlist
   } = useCart();
@@ -89,7 +83,7 @@ export default function Header() {
   useEffect(() => {
     const fetchDbCategories = async () => {
       try {
-        const res = await fetch('/api/categories?t=' + Date.now(), { cache: 'no-store' });
+        const res = await fetch('/api/categories');
         const data = await res.json();
         if (data.success && data.categories) {
           setDbCategories(data.categories);
@@ -106,7 +100,7 @@ export default function Header() {
     if (isSearchOpen) {
       const fetchDbProducts = async () => {
         try {
-          const res = await fetch('/api/products?limit=10', { cache: 'no-store' });
+          const res = await fetch('/api/products?limit=10');
           const data = await res.json();
           if (data.success && data.products) {
             setDbProducts(data.products);
@@ -137,59 +131,10 @@ export default function Header() {
   const [signInEmail, setSignInEmail] = useState('');
   const [signInPassword, setSignInPassword] = useState('');
 
-  // Checkout local states
-  const [checkoutStatus, setCheckoutStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [orderId, setOrderId] = useState('');
-
-  // Revamped checkout fields
-  const [step, setStep] = useState<'cart' | 'details'>('cart');
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerAddress, setCustomerAddress] = useState('');
-  const [couponInput, setCouponInput] = useState('');
-  const [couponError, setCouponError] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; type: string } | null>(null);
-
-  const handleApplyCoupon = async () => {
-    if (!couponInput.trim()) return;
-    setCouponError('');
-    try {
-      const res = await fetch(`/api/coupons?code=${encodeURIComponent(couponInput.trim())}&subtotal=${subtotal}`);
-      const data = await res.json();
-      if (data.success && data.coupon) {
-        setAppliedCoupon(data.coupon);
-        setCouponError('');
-      } else {
-        setCouponError(data.error || 'Coupon code invalid.');
-        setAppliedCoupon(null);
-      }
-    } catch (e) {
-      setCouponError('Error validating coupon.');
-      setAppliedCoupon(null);
-    }
-  };
-
-  const getDiscountedSubtotal = () => {
-    if (!appliedCoupon) return subtotal;
-    if (appliedCoupon.type === 'percentage') {
-      const discount = (subtotal * appliedCoupon.discount) / 100;
-      return Math.max(0, subtotal - discount);
-    } else {
-      return Math.max(0, subtotal - appliedCoupon.discount);
-    }
-  };
-
-  const getDiscountAmount = () => {
-    if (!appliedCoupon) return 0;
-    if (appliedCoupon.type === 'percentage') {
-      return (subtotal * appliedCoupon.discount) / 100;
-    } else {
-      return appliedCoupon.discount;
-    }
-  };
-
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // Live-search request control: debounce typing and cancel superseded in-flight requests
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchAbortRef = useRef<AbortController | null>(null);
 
   // Overlays are only mounted once first opened (keeps initial DOM / hydration small)
   const mobileMenuOverlay = useDeferredMount(isMobileMenuOpen);
@@ -233,15 +178,6 @@ export default function Header() {
     };
   }, []);
 
-  // Sync drawer checkout fields if logged in
-  useEffect(() => {
-    if (currentUser) {
-      setCustomerName(prev => prev || currentUser.name);
-      setCustomerEmail(prev => prev || currentUser.email);
-      setCustomerPhone(prev => prev || currentUser.phone);
-    }
-  }, [currentUser]);
-
   // Lock body scroll when any overlay/drawer is open to prevent background scrolling/bleeding
   useEffect(() => {
     if (isCartOpen || isWishlistOpen || isMobileMenuOpen || isSearchOpen || isProfileOpen) {
@@ -263,6 +199,8 @@ export default function Header() {
         }, 50);
       }
     } else {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      searchAbortRef.current?.abort();
       setSearchQuery('');
       setSearchResults([]);
     }
@@ -280,12 +218,16 @@ export default function Header() {
   };
 
   const executeSearch = async (query: string) => {
+    // A newer search supersedes any request still in flight
+    searchAbortRef.current?.abort();
     if (query.trim() === '') {
       setSearchResults([]);
       return;
     }
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
     try {
-      const res = await fetch(`/api/products?search=${encodeURIComponent(query.trim())}&limit=8`);
+      const res = await fetch(`/api/products?search=${encodeURIComponent(query.trim())}&limit=8`, { signal: controller.signal });
       const data = await res.json();
       if (data.success && data.products) {
         const formatted = data.products.map((p: any) => ({
@@ -298,7 +240,9 @@ export default function Header() {
         }));
         setSearchResults(formatted);
       }
-    } catch {
+    } catch (err) {
+      // Cancelled because a newer search started - not a failure, keep the newer search's results
+      if ((err as { name?: string })?.name === 'AbortError') return;
       const pool = getSearchableProducts();
       const filtered = pool.filter(p =>
         p.name.toLowerCase().includes(query.toLowerCase())
@@ -310,62 +254,13 @@ export default function Header() {
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
     setSearchQuery(query);
-    executeSearch(query);
-  };
-
-  const handleCheckout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cartItems.length === 0) return;
-    if (!customerName || !customerEmail || !customerPhone || !customerAddress) {
-      alert('Please fill out all delivery fields.');
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    if (query.trim() === '') {
+      executeSearch(query); // clearing the box is immediate
       return;
     }
-    setCheckoutStatus('loading');
-
-    try {
-      const res = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          items: cartItems,
-          subtotal: getDiscountedSubtotal(),
-          customer: {
-            name: customerName,
-            email: customerEmail,
-            phone: customerPhone,
-            address: customerAddress
-          },
-          couponCode: appliedCoupon?.code || null,
-          discountApplied: getDiscountAmount()
-        })
-      });
-
-      const data = await res.json();
-      if (data.success) {
-        setCheckoutStatus('success');
-        setOrderId(data.orderId);
-        clearCart();
-        // Reset states
-        setCustomerName('');
-        setCustomerEmail('');
-        setCustomerPhone('');
-        setCustomerAddress('');
-        setCouponInput('');
-        setAppliedCoupon(null);
-        setStep('cart');
-        setTimeout(() => {
-          setCheckoutStatus('idle');
-          setIsCartOpen(false);
-        }, 6000);
-      } else {
-        setCheckoutStatus('error');
-      }
-    } catch (err) {
-      console.error('Checkout error:', err);
-      setCheckoutStatus('error');
-    }
+    // Wait for a pause in typing instead of one API request per keystroke
+    searchDebounceRef.current = setTimeout(() => executeSearch(query), 300);
   };
 
   const handleSignUpSubmit = async (e: React.FormEvent) => {
@@ -473,8 +368,6 @@ export default function Header() {
     }
   };
 
-  const totalCartCount = cartItems.reduce((acc, item) => acc + item.qty, 0);
-
   return (
     <>
       {/* Top Bar */}
@@ -528,7 +421,7 @@ export default function Header() {
                     const subs = getSubcategories(mainCat);
                     return (
                       <div key={mainCat} className={styles.nestedDropdown}>
-                        <Link 
+                        <Link prefetch={false} 
                           href={productListPath(mainCat)} 
                           className={styles.nestedDropdownBtn}
                         >
@@ -537,7 +430,7 @@ export default function Header() {
                         {subs.length > 0 && (
                           <div className={styles.nestedDropdownContent}>
                             {subs.map((sub) => (
-                              <Link key={sub.name} href={sub.link}>
+                              <Link key={sub.name} prefetch={false} href={sub.link}>
                                 {sub.name}
                               </Link>
                             ))}
@@ -564,13 +457,13 @@ export default function Header() {
                   >
                     🏢 All 1,000+ Verified Suppliers →
                   </Link>
-                  <Link href="/suppliers/laptops-computers">Laptops & Computers Suppliers</Link>
-                  <Link href="/suppliers/electronics">Electronics & IT Hardware</Link>
-                  <Link href="/suppliers/television">Commercial Displays & Televisions</Link>
-                  <Link href="/suppliers/speakers">Audio & Sound Systems</Link>
-                  <Link href="/suppliers/camera">Camera & Surveillance Equipment</Link>
-                  <Link href="/suppliers/storage-devices">Storage Devices & Networking</Link>
-                  <Link href="/suppliers/keyboard-mouse">Keyboard, Mouse & Peripherals</Link>
+                  <Link prefetch={false} href="/suppliers/laptops-computers">Laptops & Computers Suppliers</Link>
+                  <Link prefetch={false} href="/suppliers/electronics">Electronics & IT Hardware</Link>
+                  <Link prefetch={false} href="/suppliers/television">Commercial Displays & Televisions</Link>
+                  <Link prefetch={false} href="/suppliers/speakers">Audio & Sound Systems</Link>
+                  <Link prefetch={false} href="/suppliers/camera">Camera & Surveillance Equipment</Link>
+                  <Link prefetch={false} href="/suppliers/storage-devices">Storage Devices & Networking</Link>
+                  <Link prefetch={false} href="/suppliers/keyboard-mouse">Keyboard, Mouse & Peripherals</Link>
                 </div>
               </div>
               <div className={styles.dropdown}>
@@ -805,12 +698,12 @@ export default function Header() {
             </Link>
             <div className={styles.mobileSubLinks}>
               <Link href="/suppliers" onClick={() => setIsMobileMenuOpen(false)} style={{ color: "#16a34a", fontWeight: 600 }}>All Verified Suppliers →</Link>
-              <Link href="/suppliers/laptops-computers" onClick={() => setIsMobileMenuOpen(false)}>Laptops & Computers</Link>
-              <Link href="/suppliers/electronics" onClick={() => setIsMobileMenuOpen(false)}>Electronics & IT Hardware</Link>
-              <Link href="/suppliers/television" onClick={() => setIsMobileMenuOpen(false)}>Televisions & Displays</Link>
-              <Link href="/suppliers/speakers" onClick={() => setIsMobileMenuOpen(false)}>Audio & Speakers</Link>
-              <Link href="/suppliers/camera" onClick={() => setIsMobileMenuOpen(false)}>Camera & Optics</Link>
-              <Link href="/suppliers/storage-devices" onClick={() => setIsMobileMenuOpen(false)}>Storage Devices</Link>
+              <Link prefetch={false} href="/suppliers/laptops-computers" onClick={() => setIsMobileMenuOpen(false)}>Laptops & Computers</Link>
+              <Link prefetch={false} href="/suppliers/electronics" onClick={() => setIsMobileMenuOpen(false)}>Electronics & IT Hardware</Link>
+              <Link prefetch={false} href="/suppliers/television" onClick={() => setIsMobileMenuOpen(false)}>Televisions & Displays</Link>
+              <Link prefetch={false} href="/suppliers/speakers" onClick={() => setIsMobileMenuOpen(false)}>Audio & Speakers</Link>
+              <Link prefetch={false} href="/suppliers/camera" onClick={() => setIsMobileMenuOpen(false)}>Camera & Optics</Link>
+              <Link prefetch={false} href="/suppliers/storage-devices" onClick={() => setIsMobileMenuOpen(false)}>Storage Devices</Link>
             </div>
           </div>
 
@@ -960,7 +853,7 @@ export default function Header() {
                     </Link>
                   </h4>
                   <p style={{ fontSize: '14px', color: 'var(--primary)', fontWeight: 600, margin: '0 0 8px 0' }}>
-                    ₹{item.price.toLocaleString()}
+                    ₹{item.price.toLocaleString('en-IN')}
                   </p>
                   <Link
                     href={`/products/${item.slug || item.id}`}
@@ -1079,7 +972,7 @@ export default function Header() {
                         <img src={prod.image} alt={prod.name} width={45} height={45} loading="lazy" decoding="async" style={{ width: '45px', height: '45px', objectFit: 'contain', borderRadius: '4px', border: '1px solid #eee' }} />
                         <div>
                           <div style={{ fontSize: '15px', color: '#333', fontWeight: 500 }}>{prod.name}</div>
-                          <div style={{ fontSize: '14px', color: 'var(--primary)', fontWeight: 600 }}>₹{prod.price.toLocaleString()}</div>
+                          <div style={{ fontSize: '14px', color: 'var(--primary)', fontWeight: 600 }}>₹{prod.price.toLocaleString('en-IN')}</div>
                         </div>
                       </Link>
                       <button

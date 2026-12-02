@@ -122,7 +122,7 @@ function SuppliersCatalogContent({
         if (activeSort) params.set('sort', activeSort);
         if (searchQuery.trim()) params.set('search', searchQuery.trim());
 
-        const res = await fetch(`/api/sellers?${params.toString()}`, { cache: 'no-store' });
+        const res = await fetch(`/api/sellers?${params.toString()}`);
         const data = await res.json();
 
         if (!isCancelled && data.success) {
@@ -249,7 +249,7 @@ function SuppliersCatalogContent({
               <span>Loading verified suppliers...</span>
             ) : (
               <span>
-                Showing <strong>{sellers.length > 0 ? (currentPage - 1) * 24 + 1 : 0}–{Math.min(currentPage * 24, total)}</strong> of <strong>{total.toLocaleString()}</strong> verified suppliers
+                Showing <strong>{sellers.length > 0 ? (currentPage - 1) * 24 + 1 : 0}–{Math.min(currentPage * 24, total)}</strong> of <strong>{total.toLocaleString('en-IN')}</strong> verified suppliers
               </span>
             )}
           </div>

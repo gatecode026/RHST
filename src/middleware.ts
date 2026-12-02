@@ -69,5 +69,18 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/products', '/products/:path*', '/suppliers', '/blog'],
+  matcher: [
+    // Legacy ?query listing URLs only need this middleware when one of the old filter keys is present
+    // (check 1 above), so plain visits to those pages do not invoke it at all.
+    { source: '/products', has: [{ type: 'query', key: 'category' }] },
+    { source: '/products', has: [{ type: 'query', key: 'brand' }] },
+    { source: '/products', has: [{ type: 'query', key: 'seller' }] },
+    { source: '/products', has: [{ type: 'query', key: 'page' }] },
+    { source: '/suppliers', has: [{ type: 'query', key: 'category' }] },
+    { source: '/suppliers', has: [{ type: 'query', key: 'state' }] },
+    { source: '/suppliers', has: [{ type: 'query', key: 'page' }] },
+    { source: '/blog', has: [{ type: 'query', key: 'tag' }] },
+    // Every product slug must be checked for the 410 Gone rule (check 2 above).
+    '/products/:path+',
+  ],
 };

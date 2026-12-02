@@ -1,7 +1,14 @@
 import React from 'react';
 import ProductsRoute, { getProductsRouteMetadata } from '../../ProductsRoute';
 
-export const dynamic = 'force-dynamic';
+// Cached page, regenerated in the background at most once an hour. Admin edits, purchases and new
+// reviews refresh it immediately (see lib/revalidatePages.ts).
+export const revalidate = 3600;
+
+// Required for runtime caching (ISR) of dynamic routes: build nothing up front.
+export async function generateStaticParams() {
+  return [];
+}
 
 // Product pages and filtered or paginated listings. See src/lib/urls.ts for the URL shapes.
 interface PageProps {

@@ -83,9 +83,11 @@ const DEFAULT_REVIEWS = [
   }
 ];
 
-// Server helper to load product by ID or slug directly
+// Server helper to load product by ID or slug directly.
+// Wrapped in cache() so generateMetadata() and the page share ONE lookup per request (it used to run twice).
 const getProduct = cache(async (id: string) => {
   let product: any = null;
+  let dbFailed = false;
 
   const isObjectId = id.match(/^[0-9a-fA-F]{24}$/);
   const bsName = id.startsWith('bs-') ? {
@@ -116,14 +118,19 @@ const getProduct = cache(async (id: string) => {
       }
       let dbProduct = await db.collection('products').findOne(query);
 
-      // Robust fallback matching by generated slug in memory
+      // Fallback: match legacy products that have NO stored slug by their name-generated slug.
+      // Products that have a slug were already matched by the query above, so only slug-less
+      // ones can match here - load just those (normally none) instead of scanning every product.
       if (!dbProduct && !isObjectId && !bsName) {
-        const allDbProducts = await db.collection('products').find().toArray();
-        const matched = allDbProducts.find(p => {
-          const genSlug = p.slug || p.name.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
+        const slugless = await db
+          .collection('products')
+          .find({ $or: [{ slug: { $exists: false } }, { slug: null }, { slug: '' }] }, { projection: { name: 1 } })
+          .toArray();
+        const matched = slugless.find(p => {
+          const genSlug = (p.name || '').toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
           return genSlug === id.toLowerCase();
         });
-        dbProduct = matched || null;
+        dbProduct = matched ? await db.collection('products').findOne({ _id: matched._id }) : null;
       }
 
       if (dbProduct) {
@@ -147,6 +154,7 @@ const getProduct = cache(async (id: string) => {
       }
     } catch (e) {
       console.error('Failed to get database product in SSR:', e);
+      dbFailed = true;
     }
   }
 
@@ -185,7 +193,12 @@ const getProduct = cache(async (id: string) => {
     }
   }
 
-  if (!product) return null;
+  if (!product) {
+    // A database failure must not look like "product not found": that 404 would be cached for the
+    // revalidate window. Throwing keeps the failure uncached so the next request retries.
+    if (dbFailed) throw new Error(`Product lookup failed for "${id}": database unavailable`);
+    return null;
+  }
 
   // Retrieve reviews
   let reviews = [...DEFAULT_REVIEWS];
