@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { permanentRedirect } from 'next/navigation';
+import { blogListPath, blogPath, slugify } from '@/lib/urls';
 import Header from '@/components/Header';
 import OurBlog from '@/components/OurBlog';
 import Brands from '@/components/Brands';
@@ -17,23 +19,31 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+// Finds a post by its title slug, or by the id used in older URLs
+const findBlog = cache(async (segment: string) => {
+  const db = await getDb();
+  const collection = db.collection('blogs');
+
+  const query: any = ObjectId.isValid(segment)
+    ? { $or: [{ _id: new ObjectId(segment) }, { id: segment }] }
+    : { id: segment };
+
+  const byId = await collection.findOne(query);
+  if (byId) return byId;
+
+  const titles = await collection.find({}, { projection: { title: 1 } }).toArray();
+  const match = titles.find(b => slugify(b.title) === segment);
+  return match ? collection.findOne({ _id: match._id }) : null;
+});
+
 // Dynamic route metadata query
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const canonicalPath = `/blog/${id}`;
+  let canonicalPath = `/blog/${id}`;
   try {
-    const db = await getDb();
-    const collection = db.collection('blogs');
-
-    let query: any = {};
-    if (ObjectId.isValid(id)) {
-      query = { $or: [{ _id: new ObjectId(id) }, { id: id }] };
-    } else {
-      query = { id: id };
-    }
-
-    const blog = await collection.findOne(query);
+    const blog = await findBlog(id);
     if (blog) {
+      canonicalPath = blogPath(blog);
       return {
         title: `${blog.title} | VALNQIX Blog`,
         description: blog.excerpt || `Read the latest blog post "${blog.title}" on VALNQIX E-commerce & IT Solutions.`,
@@ -47,6 +57,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
   return {
     title: 'Blog Post | VALNQIX Blog',
+    robots: { index: false, follow: true },
     description: 'Explore the latest tech news, gadgets advice, and software guidelines on the VALNQIX Blog.',
     alternates: {
       canonical: getCanonicalUrl(canonicalPath),
@@ -66,14 +77,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
     const db = await getDb();
     const collection = db.collection('blogs');
 
-    let query: any = {};
-    if (ObjectId.isValid(id)) {
-      query = { $or: [{ _id: new ObjectId(id) }, { id: id }] };
-    } else {
-      query = { id: id };
-    }
-
-    blog = await collection.findOne(query);
+    blog = await findBlog(id);
 
     if (blog) {
       // Find previous and next posts from published list to build dynamic navigation
@@ -102,6 +106,11 @@ export default async function BlogDetailPage({ params }: PageProps) {
         <Footer />
       </>
     );
+  }
+
+  // One URL per post (redirect is outside try/catch because it works by throwing)
+  if (blogPath(blog) !== `/blog/${id}`) {
+    permanentRedirect(blogPath(blog));
   }
 
   const formattedDate = new Date(blog.createdAt).toLocaleDateString('en-US', {
@@ -299,7 +308,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                     <span style={{ color: '#aaa', fontSize: '14px' }}>No Tags</span>
                   ) : (
                     blogTags.map((tag: string, idx: number) => (
-                      <Link key={idx} href={`/blog?tag=${tag}`} className={styles.tagItem}>{tag}</Link>
+                      <Link key={idx} href={blogListPath(1, { tag })} className={styles.tagItem}>{tag}</Link>
                     ))
                   )}
                 </div>
@@ -326,7 +335,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
               {/* Prev / Next Article navigation links */}
               <div className={styles.articleNav}>
                 {prevPost ? (
-                  <Link href={`/blog/${prevPost._id.toString()}`} className={styles.navLink}>
+                  <Link href={blogPath(prevPost)} className={styles.navLink}>
                     <span className={styles.navLinkText}>← Previous Post</span>
                     <span className={styles.navLinkTitle}>{prevPost.title}</span>
                   </Link>
@@ -334,7 +343,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                   <div style={{ flex: 1 }} />
                 )}
                 {nextPost ? (
-                  <Link href={`/blog/${nextPost._id.toString()}`} className={`${styles.navLink} ${styles.navLinkRight}`}>
+                  <Link href={blogPath(nextPost)} className={`${styles.navLink} ${styles.navLinkRight}`}>
                     <span className={styles.navLinkText}>Next Post →</span>
                     <span className={styles.navLinkTitle}>{nextPost.title}</span>
                   </Link>
@@ -344,7 +353,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
               </div>
 
               {/* Comments Section */}
-              <CommentSection postId={id} styles={styles} />
+              <CommentSection postId={blog.id || blog._id.toString()} styles={styles} />
 
             </div> {/* close articleWrapper */}
           </div> {/* close container */}

@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
+import { blogPath } from '@/lib/urls';
 import styles from './OurBlog.module.css';
 
 function getOptimizedBlogImage(url?: string): string {
@@ -20,7 +21,7 @@ const FALLBACK_BLOG_DATA = [
     title: '5 MUST-HAVE GADGETS FOR THE MODERN HOME',
     excerpt: 'Dive into the world of cutting-edge technology with our latest blog post, where we highlight fi...',
     image: 'https://ik.imagekit.io/zp0tch54w/RHST/wmremove-transformed.png',
-    link: '/blog/1'
+    link: '/blog/5-must-have-gadgets-for-the-modern-home'
   },
   {
     id: 2,
@@ -28,7 +29,7 @@ const FALLBACK_BLOG_DATA = [
     title: '5 MUST-HAVE GADGETS FOR THE MODERN HOME',
     excerpt: 'Dive into the world of cutting-edge technology with our latest blog post, where we highlight fi...',
     image: 'https://ik.imagekit.io/zp0tch54w/RHST/wmremove-transformed.png',
-    link: '/blog/2'
+    link: '/blog/choosing-reliable-it-hardware-for-enterprise-scaling'
   },
   {
     id: 3,
@@ -36,7 +37,7 @@ const FALLBACK_BLOG_DATA = [
     title: '5 MUST-HAVE GADGETS FOR THE MODERN HOME',
     excerpt: 'Dive into the world of cutting-edge technology with our latest blog post, where we highlight fi...',
     image: 'https://ik.imagekit.io/zp0tch54w/RHST/wmremove-transformed.png',
-    link: '/blog/3'
+    link: '/blog/optimizing-secure-office-networks-and-server-architecture'
   }
 ];
 
@@ -109,7 +110,7 @@ export default function OurBlog({ className = '', initialBlogs = [] }: { classNa
         <div className={styles.sliderContainer}>
           <div ref={scrollContainerRef} className={styles.grid}>
             {renderData.map((post) => {
-              const blogUrl = post.link || `/blog/${post.id || post._id}`;
+              const blogUrl = post.link || blogPath(post);
               return (
                 <div key={post.id || post._id} className={styles.card}>
                   <Link href={blogUrl} style={{ display: 'block', width: '100%' }}>

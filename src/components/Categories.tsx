@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { productListPath } from '@/lib/urls';
 import styles from './Categories.module.css';
 
 // next/image can only resize local files and hosts allowed in next.config.ts
@@ -93,7 +94,7 @@ export default function Categories({
         ) : (
           <div ref={scrollContainerRef} className={styles.grid}>
             {categories.map((cat) => (
-              <Link key={cat.id} href={`/products?category=${encodeURIComponent(cat.name)}`} className={styles.card}>
+              <Link key={cat.id} href={productListPath(cat.name)} className={styles.card}>
                 <div className={styles.imageContainer}>
                   {canOptimize(cat.image) ? (
                     <Image src={cat.image} alt={cat.name} width={220} height={140} sizes="200px" className={styles.image} />

@@ -1,4 +1,5 @@
 import { SITE_URL } from '@/lib/seo';
+import { productPath } from '@/lib/urls';
 
 /**
  * Returns absolute URL given a relative or already absolute URL.
@@ -87,11 +88,11 @@ export function getOrganizationSchema() {
 
 /**
  * 2. Product Schema (Structured Data)
- * Applied on all product pages ('/products/[id]')
+ * Applied on all product pages ('/products/<category>/<product>')
  */
 export function getProductSchema(product: any, id: string) {
   const base = SITE_URL.replace(/\/+$/, '');
-  const productUrl = `${base}/products/${product.slug || id}`;
+  const productUrl = `${base}${productPath({ slug: product.slug || id, category: product.category })}`;
   const imageUrl = getAbsoluteUrl(product.image || '/images/logo.png');
 
   const priceNum = typeof product.price === 'number'

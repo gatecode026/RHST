@@ -1,4 +1,5 @@
 import { getDb } from '@/lib/mongodb';
+import { blogPath, productListPath, productPath } from '@/lib/urls';
 
 // Fallback products for instant SSR render if DB is slow or connecting
 export const FALLBACK_SSR_PRODUCTS = [
@@ -157,13 +158,13 @@ export const FALLBACK_SSR_PRODUCTS = [
 ];
 
 export const FALLBACK_SSR_CATEGORIES = [
-  { id: 'cat-1', name: 'Electronics', image: '/images/category_electronics.png', link: '/products?category=Electronics', slug: 'electronics' },
-  { id: 'cat-2', name: "Speaker's", image: '/images/category_speaker.png', link: "/products?category=Speaker's", slug: 'speakers' },
-  { id: 'cat-3', name: 'Camera', image: '/images/category_camera.png', link: '/products?category=Camera', slug: 'camera' },
-  { id: 'cat-4', name: 'Television', image: '/images/category_tv.png', link: '/products?category=Television', slug: 'television' },
-  { id: 'cat-5', name: 'Storage devices', image: '/images/category_storage.png', link: '/products?category=Storage%20devices', slug: 'storage-devices' },
-  { id: 'cat-6', name: 'Laptops & computers', image: '/images/category_laptop.png', link: '/products?category=Laptops%20%26%20computers', slug: 'laptops-computers' },
-  { id: 'cat-7', name: 'Keyboard & mouse', image: '/images/category_keyboard.png', link: '/products?category=Keyboard%20%26%20mouse', slug: 'keyboard-mouse' }
+  { id: 'cat-1', name: 'Electronics', image: '/images/category_electronics.png', link: '/products/electronics', slug: 'electronics' },
+  { id: 'cat-2', name: "Speaker's", image: '/images/category_speaker.png', link: '/products/speakers', slug: 'speakers' },
+  { id: 'cat-3', name: 'Camera', image: '/images/category_camera.png', link: '/products/camera', slug: 'camera' },
+  { id: 'cat-4', name: 'Television', image: '/images/category_tv.png', link: '/products/television', slug: 'television' },
+  { id: 'cat-5', name: 'Storage devices', image: '/images/category_storage.png', link: '/products/storage-devices', slug: 'storage-devices' },
+  { id: 'cat-6', name: 'Laptops & computers', image: '/images/category_laptop.png', link: '/products/laptops-computers', slug: 'laptops-computers' },
+  { id: 'cat-7', name: 'Keyboard & mouse', image: '/images/category_keyboard.png', link: '/products/keyboard-mouse', slug: 'keyboard-mouse' }
 ];
 
 export const FALLBACK_SSR_BLOGS = [
@@ -173,7 +174,7 @@ export const FALLBACK_SSR_BLOGS = [
     title: '5 MUST-HAVE GADGETS FOR THE MODERN HOME',
     excerpt: 'Dive into the world of cutting-edge technology with our latest blog post, highlighting essential IT gadgets that elevate digital productivity and modern workspace connectivity.',
     image: 'https://ik.imagekit.io/zp0tch54w/RHST/wmremove-transformed.png',
-    link: '/blog/1',
+    link: '/blog/5-must-have-gadgets-for-the-modern-home',
     category: 'Laptops & Computers',
     createdAt: new Date().toISOString()
   },
@@ -183,7 +184,7 @@ export const FALLBACK_SSR_BLOGS = [
     title: 'CHOOSING RELIABLE IT HARDWARE FOR ENTERPRISE SCALING',
     excerpt: 'Explore strategic approaches to hardware procurement, enterprise lifecycle maintenance, and component warranty coverage for corporate IT infrastructure.',
     image: 'https://ik.imagekit.io/zp0tch54w/RHST/wmremove-transformed.png',
-    link: '/blog/2',
+    link: '/blog/choosing-reliable-it-hardware-for-enterprise-scaling',
     category: 'Hardware',
     createdAt: new Date().toISOString()
   },
@@ -193,7 +194,7 @@ export const FALLBACK_SSR_BLOGS = [
     title: 'OPTIMIZING SECURE OFFICE NETWORKS AND SERVER ARCHITECTURE',
     excerpt: 'Learn how to configure robust firewall gateways, managed switches, and high-speed Wi-Fi access points to secure enterprise data workflows.',
     image: 'https://ik.imagekit.io/zp0tch54w/RHST/wmremove-transformed.png',
-    link: '/blog/3',
+    link: '/blog/optimizing-secure-office-networks-and-server-architecture',
     category: 'Networking',
     createdAt: new Date().toISOString()
   }
@@ -287,26 +288,44 @@ async function getDbWithTimeout(timeoutMs = 4000) {
   return (await Promise.race([dbPromise, timeoutPromise])) as any;
 }
 
+const exactMatch = (value: string) => ({
+  $regex: new RegExp(`^${value.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, 'i')
+});
+
 /**
  * Server-side loader for Products Catalog SSR
  */
-export async function getInitialProductsData(limit = 24) {
+export async function getInitialProductsData(
+  limit = 24,
+  { category = 'All', page = 1, brands, sellers }: { category?: string; page?: number; brands?: string[]; sellers?: string[] } = {}
+) {
+  // Filtered and paginated views use the same filter as /api/products
+  const isFiltered = category !== 'All' || !!brands || !!sellers;
+  const isDefaultView = !isFiltered && page === 1;
   try {
     const db = await getDbWithTimeout();
     const collection = db.collection('products');
 
+    const filter: any = {};
+    if (category !== 'All') filter.category = exactMatch(category);
+    if (brands) filter.brand = { $in: brands };
+    if (sellers) filter.sellerName = { $in: sellers };
+
     const [docs, totalCount, categoriesDoc, brandsDoc] = await Promise.all([
       collection
-        .find({ status: { $ne: 'DRAFT' } })
+        .find(isDefaultView ? { status: { $ne: 'DRAFT' } } : filter)
         .sort({ _id: -1 })
+        .skip((page - 1) * limit)
         .limit(limit)
         .toArray(),
-      collection.estimatedDocumentCount().catch(() => 14592),
+      isFiltered
+        ? collection.countDocuments(filter)
+        : collection.estimatedDocumentCount().catch(() => 14592),
       db.collection('categories').find({}).toArray().catch(() => []),
       db.collection('brands').find({}).toArray().catch(() => [])
     ]);
 
-    if (!docs || docs.length === 0) {
+    if (isDefaultView && (!docs || docs.length === 0)) {
       return {
         products: FALLBACK_SSR_PRODUCTS,
         total: 8,
@@ -322,7 +341,7 @@ export async function getInitialProductsData(limit = 24) {
       price: doc.price || `₹${(doc.numericPrice || 0).toLocaleString('en-IN')}`,
       numericPrice: doc.numericPrice || 0,
       image: doc.image || '/images/default_product.png',
-      link: doc.link || `/products/${doc.slug || doc._id.toString()}`,
+      link: doc.link || productPath({ slug: doc.slug, id: doc._id, category: doc.category }),
       category: doc.category || 'Hardware',
       brand: doc.brand || 'Dell',
       sku: doc.sku || `SKU-${doc._id.toString().substring(18).toUpperCase()}`,
@@ -342,18 +361,22 @@ export async function getInitialProductsData(limit = 24) {
       id: c._id.toString(),
       name: c.name,
       image: c.image || '/images/category_electronics.png',
-      link: `/products?category=${encodeURIComponent(c.name)}`,
+      link: productListPath(c.name),
       slug: c.slug || c.name.toLowerCase().replace(/\s+/g, '-')
     }));
 
     return {
       products: formattedProducts,
-      total: totalCount || formattedProducts.length,
+      total: isFiltered ? totalCount : totalCount || formattedProducts.length,
       categories: formattedCategories.length > 0 ? formattedCategories : FALLBACK_SSR_CATEGORIES,
       brands: brandsDoc || []
     };
   } catch (error) {
     console.warn('Failed to load initial products in SSR, serving fallbacks:', error);
+    if (!isDefaultView) {
+      // Fallback items would be wrong here; the client fetches the real list
+      return { products: [], total: 0, categories: FALLBACK_SSR_CATEGORIES, brands: [] };
+    }
     return {
       products: FALLBACK_SSR_PRODUCTS,
       total: 14592,
@@ -366,21 +389,28 @@ export async function getInitialProductsData(limit = 24) {
 /**
  * Server-side loader for Verified Suppliers SSR
  */
-export async function getInitialSuppliersData(limit = 24) {
+export async function getInitialSuppliersData(limit = 24, { category = 'All', state = 'All', page = 1 } = {}) {
+  const isFiltered = category !== 'All' || state !== 'All';
+  const isDefaultView = !isFiltered && page === 1;
   try {
     const db = await getDbWithTimeout();
     const collection = db.collection('sellers');
 
+    const filter: any = { status: { $ne: 'SUSPENDED' } };
+    if (category !== 'All') filter.mainCategory = exactMatch(category);
+    if (state !== 'All') filter.location = { $regex: new RegExp(state, 'i') };
+
     const [sellersDocs, total] = await Promise.all([
       collection
-        .find({ status: { $ne: 'SUSPENDED' } })
+        .find(filter)
         .sort({ rating: -1, reviewCount: -1 })
+        .skip((page - 1) * limit)
         .limit(limit)
         .toArray(),
-      collection.countDocuments().catch(() => 1000)
+      collection.countDocuments(isFiltered ? filter : {}).catch(() => 1000)
     ]);
 
-    if (!sellersDocs || sellersDocs.length === 0) {
+    if (isDefaultView && (!sellersDocs || sellersDocs.length === 0)) {
       return {
         sellers: FALLBACK_SSR_SELLERS,
         total: 4,
@@ -410,11 +440,14 @@ export async function getInitialSuppliersData(limit = 24) {
 
     return {
       sellers,
-      total: total || sellers.length,
+      total: isFiltered ? total : total || sellers.length,
       totalPages: Math.ceil((total || sellers.length) / limit)
     };
   } catch (error) {
     console.warn('Failed to load initial suppliers in SSR, serving fallbacks:', error);
+    if (!isDefaultView) {
+      return { sellers: [], total: 0, totalPages: 1 };
+    }
     return {
       sellers: FALLBACK_SSR_SELLERS,
       total: 1000,
@@ -447,7 +480,7 @@ export async function getInitialBlogsData() {
       title: doc.title,
       excerpt: doc.excerpt || '',
       image: doc.image || 'https://ik.imagekit.io/zp0tch54w/RHST/wmremove-transformed.png',
-      link: `/blog/${doc._id.toString()}`,
+      link: blogPath(doc),
       category: doc.category || 'Laptops & Computers',
       tags: doc.tags || '',
       authorName: doc.authorName || 'Admin Team',
@@ -532,7 +565,7 @@ export async function getInitialCategories() {
       id: doc._id.toString(),
       name: doc.name,
       image: doc.image || '/images/category_electronics.png',
-      link: `/products?category=${encodeURIComponent(doc.name)}`,
+      link: productListPath(doc.name),
       slug: doc.slug || doc.name.toLowerCase().replace(/\s+/g, '-')
     }));
   } catch (err) {

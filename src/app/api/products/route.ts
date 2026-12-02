@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { ensureSellersSeeded, assignSellersToProducts } from '@/lib/sellers';
+import { findProductValues } from '@/lib/facetSlugs';
 
 export const dynamic = 'force-dynamic';
 
@@ -343,6 +344,17 @@ export async function GET(request: Request) {
 
     if (sellerParam && sellerParam !== 'All') {
       filter.sellerName = { $regex: new RegExp(`^${escapeRegex(sellerParam)}$`, 'i') };
+    }
+
+    // Slugs taken from clean URLs such as /products/brand/asus
+    const brandSlug = searchParams.get('brandSlug');
+    if (brandSlug) {
+      filter.brand = { $in: await findProductValues('brand', brandSlug) };
+    }
+
+    const sellerSlug = searchParams.get('sellerSlug');
+    if (sellerSlug) {
+      filter.sellerName = { $in: await findProductValues('sellerName', sellerSlug) };
     }
 
     if (featuredParam === 'true') {

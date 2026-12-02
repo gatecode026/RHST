@@ -7,6 +7,7 @@ import type { EnquiryProduct } from './EnquiryModal';
 
 // Loaded only when a visitor opens an enquiry (keeps it out of the initial JS bundle)
 const EnquiryModal = dynamic(() => import('./EnquiryModal'), { ssr: false });
+import { productPath } from '@/lib/urls';
 import styles from './ProductColumns.module.css';
 
 interface Product {
@@ -200,7 +201,7 @@ export default function ProductColumns({ initialProducts = [] }: { initialProduc
                     style={{ position: 'relative' }}
                   >
                     <Link
-                      href={`/products/${prod.slug || prod.id}`}
+                      href={productPath(prod)}
                       className={styles.imageWrapper}
                       onClick={() => {
                         sessionStorage.setItem('scroll_pos_before_product_detail', JSON.stringify({
@@ -223,7 +224,7 @@ export default function ProductColumns({ initialProducts = [] }: { initialProduc
 
                     <div className={styles.info}>
                       <Link
-                        href={`/products/${prod.slug || prod.id}`}
+                        href={productPath(prod)}
                         style={{ textDecoration: 'none', color: 'inherit' }}
                       >
                         <h4 className={styles.name}>{prod.name}</h4>

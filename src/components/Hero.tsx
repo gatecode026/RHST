@@ -21,7 +21,7 @@ const STATIC_SLIDES: Slide[] = [
     ctaText: 'Explore Verified Suppliers',
     image: 'https://ik.imagekit.io/zp0tch54w/RHST/IMG.png?updatedAt=1781696174888',
     theme: 'light',
-    link: '/products'
+    link: '/suppliers'
   },
   {
     title: 'Gaming & Computing Systems from Authorized Distributors',
@@ -29,7 +29,7 @@ const STATIC_SLIDES: Slide[] = [
     ctaText: 'Get Best Price Quotes',
     image: 'https://ik.imagekit.io/zp0tch54w/RHST/Home%20page%20banner%2004=3%201.png',
     theme: 'light',
-    link: '/products?category=Gaming%20Products'
+    link: '/products/gaming-products'
   },
   {
     title: 'Commercial Displays & Office IT Infrastructure',

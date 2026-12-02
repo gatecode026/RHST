@@ -415,6 +415,12 @@
   color: #ffffff;
 }
 
+/* Category pills and page numbers are links; match the line height of a button */
+a.pill,
+a.pageBtn {
+  line-height: normal;
+}
+
 .loadingPlaceholder {
   text-align: center;
   padding: 5rem 0;
