@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import Script from "next/script";
 import { CartProvider } from "@/context/CartContext";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -36,11 +37,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={outfit.variable} suppressHydrationWarning>
       <body suppressHydrationWarning>
-        {/* Google Analytics 4 (loaded after the page is interactive so it doesn't block rendering) */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-M9BS40H8MK"
-          strategy="afterInteractive"
-        />
+        {/* Google Analytics 4: this small setup queues the page view right away; the large
+            gtag.js library itself is loaded later by <GoogleAnalytics /> to keep page load fast */}
+        <GoogleAnalytics />
         <Script id="ga4-init" strategy="afterInteractive">
           {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}

@@ -83,7 +83,8 @@ export default function PromoBanner({ initialBanner }: { initialBanner?: any }) 
           <div className={styles.imageCol}>
             <img 
               src={banner.imageUrl || "/images/promo_apple.png"} 
-              alt={banner.title} 
+              alt={banner.title}
+              title={banner.title}
               width={480}
               height={360}
               loading="lazy"

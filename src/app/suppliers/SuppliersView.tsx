@@ -6,6 +6,7 @@ import { getCanonicalUrl } from '@/lib/seo';
 import { getInitialSuppliersData } from '@/lib/serverData';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import { supplierListPath } from '@/lib/urls';
+import { getPageSeo } from '@/data/pageSeo';
 
 interface SuppliersProps {
   category?: string;
@@ -21,11 +22,15 @@ export function getSuppliersMetadata({ category = 'All', state = 'All', page = 1
     ? 'Verified Suppliers & Manufacturers Across India'
     : `${isAll ? 'Verified' : category} Suppliers in ${state === 'All' ? 'India' : state}`;
 
+  // The plain first page of /suppliers or /suppliers/<category> uses the SEO sheet's copy, if it has any
+  const sheetSeo = page === 1 && state === 'All' ? getPageSeo(supplierListPath(category)) : {};
+
   return {
     title: `${heading}${pageSuffix} | VALNQIX Directory`,
     description: isUnfiltered
       ? `Connect directly with verified IT hardware distributors, manufacturers, and wholesalers with GST verification and lowest wholesale price quotes.${pageSuffix}`
       : `Connect directly with ${heading}: distributors and wholesalers with GST verification.${pageSuffix}`,
+    ...sheetSeo,
     alternates: {
       canonical: getCanonicalUrl(supplierListPath(category, page, { state })),
     },

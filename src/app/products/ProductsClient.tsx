@@ -495,6 +495,13 @@ function ProductsCatalogContent({
               {/* Left Column: Products Grid & Pagination */}
               <div className={styles.productsCol}>
                 
+                {/* Page heading: the only H1 on catalog pages */}
+                <h1 className={styles.catalogTitle}>
+                  {activeCategory === 'All'
+                    ? 'IT Hardware & Electronics Products'
+                    : activeCategory.replace(/['’]/g, '')}
+                </h1>
+
                 {/* Result header */}
                 <div className={styles.catalogHeader}>
                   <div className={styles.resultsCount}>
@@ -565,7 +572,7 @@ function ProductsCatalogContent({
                           }}
                         >
                           <div className={styles.imageWrapper}>
-                            <img src={prod.image} alt={prod.name} width={180} height={130} loading="lazy" decoding="async" className={styles.image} />
+                            <img src={prod.image} alt={prod.name} title={prod.name} width={180} height={130} loading="lazy" decoding="async" className={styles.image} />
                           </div>
                         </Link>
                         <div className={styles.info}>

@@ -9,10 +9,10 @@ import { AMC_FAQS } from '@/data/faqs';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import styles from './AMC.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'AMC (Annual Maintenance Contract) | VALNQIX E-commerce & IT Solutions',
-  description: 'VALNQIX provides an IT Annual Maintenance Contract (AMC) service to deliver proactive IT support to keep your systems, devices, and technology infrastructure secure, high-performing, and operational.',
+  ...getPageSeo('/services/amc'),
   alternates: {
     canonical: getCanonicalUrl('/services/amc'),
   },
@@ -220,7 +220,8 @@ export default function AMCPage() {
                 <div className={styles.splitImgWrapper}>
                   <img
                     src="/images/it_support_headset_operator.png"
-                    alt="AMC Plans Support"
+                    alt="Computer AMC services and IT annual maintenance contract support by Valnqix"
+                    title="Computer AMC services and IT annual maintenance contract support by Valnqix"
                     width={500} height={340} loading="lazy" decoding="async" className={styles.splitImg}
                   />
                 </div>
@@ -298,7 +299,8 @@ export default function AMCPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20305%20(2).png"
-                    alt="Reduced Downtime"
+                    alt="Reduced downtime with IT AMC services"
+                    title="Reduced downtime with IT AMC services"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -310,7 +312,8 @@ export default function AMCPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20300%20(3).png"
-                    alt="Cost Savings"
+                    alt="Cost savings with a computer annual maintenance contract"
+                    title="Cost savings with a computer annual maintenance contract"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -322,7 +325,8 @@ export default function AMCPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/BSP"
-                    alt="Better System Performance"
+                    alt="Better system performance with regular IT AMC maintenance"
+                    title="Better system performance with regular IT AMC maintenance"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -334,7 +338,8 @@ export default function AMCPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20299%20(2).png?updatedAt=1783511107228"
-                    alt="Expert Technical Support"
+                    alt="Expert technical support under IT AMC plans"
+                    title="Expert technical support under IT AMC plans"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -346,7 +351,8 @@ export default function AMCPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20303%20(3).png"
-                    alt="Improved Security"
+                    alt="Improved IT security with annual maintenance contract services"
+                    title="Improved IT security with annual maintenance contract services"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -358,7 +364,8 @@ export default function AMCPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/PAIT"
-                    alt="Proactive Issue Detection"
+                    alt="Proactive issue detection in computer AMC services"
+                    title="Proactive issue detection in computer AMC services"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -370,7 +377,8 @@ export default function AMCPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/pss"
-                    alt="Priority Service Support"
+                    alt="Priority service support for AMC customers"
+                    title="Priority service support for AMC customers"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -382,7 +390,8 @@ export default function AMCPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20306%20(3).png"
-                    alt="Complete IT Management"
+                    alt="Complete IT infrastructure management under AMC"
+                    title="Complete IT infrastructure management under AMC"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>

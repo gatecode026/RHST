@@ -160,7 +160,8 @@ export default function CommentSection({ postId, styles }: CommentSectionProps) 
               <div className={styles.avatarWrapper}>
                 <img 
                   src={comment.avatar} 
-                  alt={comment.author} 
+                  alt={comment.author}
+                  title={comment.author}
                   width={40}
                   height={40}
                   loading="lazy"

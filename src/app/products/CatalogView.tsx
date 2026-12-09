@@ -8,6 +8,7 @@ import { getCanonicalUrl } from '@/lib/seo';
 import { getInitialProductsData } from '@/lib/serverData';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import { productListPath } from '@/lib/urls';
+import { getPageSeo } from '@/data/pageSeo';
 
 interface CatalogProps {
   category?: string;
@@ -27,11 +28,15 @@ export async function getCatalogMetadata({ category = 'All', page = 1, brand, su
     ? 'Products Catalog'
     : `${productsLabel}${supplier ? ` from ${supplier.names[0]}` : ''}`;
 
+  // The plain first page of /products or /products/<category> uses the SEO sheet's copy, if it has any
+  const sheetSeo = page === 1 && !brand && !supplier ? getPageSeo(productListPath(category)) : {};
+
   return {
     title: `${heading}${pageSuffix} | VALNQIX E-commerce & IT Solutions`,
     description: isUnfiltered
       ? `Browse thousands of verified IT hardware products, components, computers, networking equipment, and accessories on VALNQIX.${pageSuffix}`
       : `Browse ${heading} on VALNQIX. Compare prices from verified suppliers and send enquiries online.${pageSuffix}`,
+    ...sheetSeo,
     alternates: {
       canonical: getCanonicalUrl(productListPath(category, page, { brand: brand?.slug, supplier: supplier?.slug })),
     },

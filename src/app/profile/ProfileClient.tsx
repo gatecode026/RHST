@@ -442,9 +442,9 @@ export default function ProfileClient() {
               <div className={styles.profileOverviewBox}>
                 <div className={styles.avatarCircle}>
                   {editImage ? (
-                    <img src={editImage} alt="Profile" />
+                    <img src={editImage} alt="Profile" title="Profile" />
                   ) : currentUser.image ? (
-                    <img src={currentUser.image} alt={currentUser.name || 'User'} />
+                    <img src={currentUser.image} alt={currentUser.name || 'User'} title={currentUser.name || 'User'} />
                   ) : (
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#777785" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -573,7 +573,7 @@ export default function ProfileClient() {
 
                       <div className={styles.orderItems}>
                         <div className={styles.orderItemRow}>
-                          <img src={enq.productImage || '/images/default_category.png'} alt={enq.productName} className={styles.orderItemImg} />
+                          <img src={enq.productImage || '/images/default_category.png'} alt={enq.productName} title={enq.productName} className={styles.orderItemImg} />
                           <div className={styles.orderItemMeta}>
                             <h5>{enq.productName}</h5>
                             <p style={{ color: '#0284c7', fontWeight: 600 }}>Supplier: {enq.sellerName} ({enq.sellerLocation})</p>
@@ -613,7 +613,7 @@ export default function ProfileClient() {
                       <div className={styles.orderItems}>
                         {order.items.map((item, idx) => (
                           <div key={idx} className={styles.orderItemRow}>
-                            <img src={item.image || '/images/default_product.png'} alt={item.name} className={styles.orderItemImg} />
+                            <img src={item.image || '/images/default_product.png'} alt={item.name} title={item.name} className={styles.orderItemImg} />
                             <div className={styles.orderItemMeta}>
                               <h5>{item.name}</h5>
                               <p>Qty: {item.qty} × ₹{item.price.toLocaleString('en-IN')}</p>

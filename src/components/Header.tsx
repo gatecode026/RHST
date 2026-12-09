@@ -79,9 +79,12 @@ export default function Header() {
     return Array.from(new Set(dbMain.map(cat => cat.name)));
   };
 
-  // Fetch categories when Header mounts
+  // Fetch the menu's categories once the browser is idle, so the request and its re-render
+  // don't compete with page load (the dropdowns only need them when opened)
   useEffect(() => {
+    let cancelled = false;
     const fetchDbCategories = async () => {
+      if (cancelled) return;
       try {
         const res = await fetch('/api/categories');
         const data = await res.json();
@@ -92,7 +95,18 @@ export default function Header() {
         console.error('Failed to load categories for header links', err);
       }
     };
-    fetchDbCategories();
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(fetchDbCategories, { timeout: 2000 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = setTimeout(fetchDbCategories, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   // Fetch database products when search opens to ensure latest state is queried
@@ -150,7 +164,8 @@ export default function Header() {
         setScrolled(false);
       }
     };
-    window.addEventListener('scroll', handleScroll);
+    // Passive: the handler never blocks scrolling, so the browser can scroll without waiting for it
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -393,6 +408,7 @@ export default function Header() {
               <Image
                 src="/images/logo.png"
                 alt="VALNQIX - A Brand under RHST E-Commerce Pvt. Ltd."
+                title="VALNQIX - A Brand under RHST E-Commerce Pvt. Ltd."
                 width={160}
                 height={46}
                 priority
@@ -841,7 +857,7 @@ export default function Header() {
           ) : (
             wishlistItems.map((item) => (
               <div key={item.id} className={styles.cartItem}>
-                <img src={item.image} alt={item.name} width={60} height={60} loading="lazy" decoding="async" className={styles.itemImage} />
+                <img src={item.image} alt={item.name} title={item.name} width={60} height={60} loading="lazy" decoding="async" className={styles.itemImage} />
                 <div className={styles.itemDetails}>
                   <h4 style={{ fontSize: '15px', fontWeight: 500, marginBottom: '4px' }}>
                     <Link 
@@ -969,7 +985,7 @@ export default function Header() {
                         }}
                         style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', textDecoration: 'none' }}
                       >
-                        <img src={prod.image} alt={prod.name} width={45} height={45} loading="lazy" decoding="async" style={{ width: '45px', height: '45px', objectFit: 'contain', borderRadius: '4px', border: '1px solid #eee' }} />
+                        <img src={prod.image} alt={prod.name} title={prod.name} width={45} height={45} loading="lazy" decoding="async" style={{ width: '45px', height: '45px', objectFit: 'contain', borderRadius: '4px', border: '1px solid #eee' }} />
                         <div>
                           <div style={{ fontSize: '15px', color: '#333', fontWeight: 500 }}>{prod.name}</div>
                           <div style={{ fontSize: '14px', color: 'var(--primary)', fontWeight: 600 }}>₹{prod.price.toLocaleString('en-IN')}</div>

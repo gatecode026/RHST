@@ -9,10 +9,10 @@ import { INSTALLATION_FAQS } from '@/data/faqs';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import styles from './Installation.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'IT Installation Services & Solutions | VALNQIX E-commerce & IT Solutions',
-  description: 'Explore professional IT installation services by VALNQIX IT-Ecommerce. We provide desktop setups, firmware configuration, network installations, server setups, CCTV security setups, and software installation.',
+  ...getPageSeo('/services/installation'),
   alternates: {
     canonical: getCanonicalUrl('/services/installation'),
   },
@@ -311,7 +311,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.splitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20297%20(1).png"
-                    alt="Business IT Setup Services"
+                    alt="IT hardware installation and CCTV camera installation services for business"
+                    title="IT hardware installation and CCTV camera installation services for business"
                     width={500} height={340} loading="lazy" decoding="async" className={styles.splitImg}
                   />
                 </div>
@@ -389,7 +390,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20299.png"
-                    alt="Latest Technology Knowledge"
+                    alt="IT installation team with latest technology knowledge"
+                    title="IT installation team with latest technology knowledge"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -401,7 +403,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20300.png"
-                    alt="Reduced Maintenance Problems"
+                    alt="Proper IT hardware installation reduces maintenance problems"
+                    title="Proper IT hardware installation reduces maintenance problems"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -413,7 +416,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/BUS.png"
-                    alt="Transparent Service Process"
+                    alt="Transparent IT installation service process"
+                    title="Transparent IT installation service process"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -425,7 +429,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20302.png"
-                    alt="Affordable & Reliable Solutions"
+                    alt="Affordable and reliable IT installation services"
+                    title="Affordable and reliable IT installation services"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -437,7 +442,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20303.png"
-                    alt="On-Site & Remote Assistance"
+                    alt="On-site and remote IT installation assistance"
+                    title="On-site and remote IT installation assistance"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -449,7 +455,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/LTTS"
-                    alt="Long-Term Technology Support"
+                    alt="Long-term support after IT hardware installation"
+                    title="Long-term support after IT hardware installation"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -461,7 +468,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20305.png"
-                    alt="Customer Satisfaction Focus"
+                    alt="Customer-focused IT installation services"
+                    title="Customer-focused IT installation services"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -473,7 +481,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20306.png"
-                    alt="Business Growth Support"
+                    alt="IT installation services that support business growth"
+                    title="IT installation services that support business growth"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -485,7 +494,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20310%20(1).png"
-                    alt="Installation Testing & Quality Check"
+                    alt="IT hardware installation testing and quality check"
+                    title="IT hardware installation testing and quality check"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -497,7 +507,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20311.png"
-                    alt="Professional & Accurate Installation"
+                    alt="Professional CCTV camera and IT hardware installation"
+                    title="Professional CCTV camera and IT hardware installation"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -509,7 +520,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20312.png"
-                    alt="Experienced IT Professionals"
+                    alt="Experienced IT professionals for hardware installation"
+                    title="Experienced IT professionals for hardware installation"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -521,7 +533,8 @@ export default function InstallationServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20313.png"
-                    alt="Quick & Efficient Service"
+                    alt="Quick and efficient IT installation service"
+                    title="Quick and efficient IT installation service"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>

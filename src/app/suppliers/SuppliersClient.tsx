@@ -216,7 +216,12 @@ function SuppliersCatalogContent({
             </svg>
             <span>Verified IndiaMART B2B Directory</span>
           </div>
-          <h1 className={styles.heroTitle}>Verified Suppliers & Manufacturers Across India</h1>
+          {/* The page's only H1, naming the category and state being browsed */}
+          <h1 className={styles.heroTitle}>
+            {activeCategory === 'All' && activeState === 'All'
+              ? 'Verified Suppliers & Manufacturers Across India'
+              : `Verified ${activeCategory === 'All' ? '' : `${activeCategory.replace(/['’]/g, '')} `}Suppliers in ${activeState === 'All' ? 'India' : activeState}`}
+          </h1>
           <p className={styles.heroSubtitle}>
             Connect directly with 1,000+ verified distributors, OEM manufacturers & authorized stockists with GST verification, TrustSEAL accreditation, and lowest wholesale price quotes.
           </p>

@@ -97,9 +97,9 @@ export default function Categories({
               <Link key={cat.id} href={productListPath(cat.name)} className={styles.card}>
                 <div className={styles.imageContainer}>
                   {canOptimize(cat.image) ? (
-                    <Image src={cat.image} alt={cat.name} width={220} height={140} sizes="200px" className={styles.image} />
+                    <Image src={cat.image} alt={cat.name.replace(/['’]/g, '')} title={cat.name.replace(/['’]/g, '')} width={220} height={140} sizes="200px" className={styles.image} />
                   ) : (
-                    <img src={cat.image} alt={cat.name} width={140} height={140} loading="lazy" decoding="async" className={styles.image} />
+                    <img src={cat.image} alt={cat.name.replace(/['’]/g, '')} title={cat.name.replace(/['’]/g, '')} width={140} height={140} loading="lazy" decoding="async" className={styles.image} />
                   )}
                 </div>
                 <div className={styles.info}>

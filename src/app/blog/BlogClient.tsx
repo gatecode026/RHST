@@ -250,6 +250,7 @@ export default function BlogClient({ initialBlogs = [] }: { initialBlogs?: any[]
                               <img
                                 src={post.image?.includes('ik.imagekit.io') ? `${post.image}${post.image.includes('?') ? '&' : '?'}tr=w-600,f-auto,q-80` : post.image}
                                 alt={post.title}
+                                title={post.title}
                                 width={370}
                                 height={264}
                                 loading="lazy"

@@ -156,6 +156,7 @@ export default function EnquiryModal({ isOpen, onClose, product }: EnquiryModalP
           <img
             src={product.image || '/images/default_category.png'}
             alt={product.name}
+            title={product.name}
             width={60}
             height={60}
             loading="lazy"

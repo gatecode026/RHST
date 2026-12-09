@@ -119,6 +119,7 @@ export default function WishlistClient() {
                             <img
                               src={item.image}
                               alt={item.name}
+                              title={item.name}
                               className={styles.productImg}
                             />
                           </Link>

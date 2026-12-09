@@ -15,6 +15,7 @@ import Footer from '@/components/Footer';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getHomeInitialData } from '@/lib/serverData';
 import { getOrganizationSchema } from '@/lib/schema';
+import { getPageSeo } from '@/data/pageSeo';
 
 // Serve the home page from cache instead of querying MongoDB on every request.
 // Admin product/category/blog changes refresh it immediately (see lib/revalidatePages.ts);
@@ -23,8 +24,7 @@ import { getOrganizationSchema } from '@/lib/schema';
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "VALNQIX | B2B IT Hardware, Suppliers & Marketplace Directory",
-  description: "Connect directly with verified IT hardware manufacturers, wholesalers, and distributors across India. Post buy requirements, request lowest quotations, and source IT equipment directly from suppliers.",
+  ...getPageSeo('/'),
   alternates: {
     canonical: getCanonicalUrl('/'),
   },

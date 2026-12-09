@@ -8,10 +8,10 @@ import FaqClient from './FaqClient';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import styles from './Faq.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'Frequently Asked Questions (FAQ) | VALNQIX E-commerce & IT Solutions',
-  description: 'Find answers to frequently asked questions about VALNQIX IT-Ecommerce services, product catalog, orders, payments, shipping, returns, technical support, and account setup.',
+  ...getPageSeo('/faq'),
   alternates: {
     canonical: getCanonicalUrl('/faq'),
   },

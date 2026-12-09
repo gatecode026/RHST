@@ -21,6 +21,16 @@
   max-width: 100%;
 }
 
+.catalogTitle {
+  font-family: var(--font-sans);
+  font-size: 1.75rem;
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--dark);
+  margin: 0 0 1rem;
+}
+
 .catalogHeader {
   display: flex;
   justify-content: space-between;

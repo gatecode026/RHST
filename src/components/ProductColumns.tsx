@@ -212,7 +212,8 @@ export default function ProductColumns({ initialProducts = [] }: { initialProduc
                     >
                       <img 
                         src={prod.image} 
-                        alt={prod.name} 
+                        alt={prod.name}
+                        title={prod.name}
                         width={68}
                         height={68}
                         loading="lazy"
