@@ -17,6 +17,7 @@ export default function Footer() {
                 <Image
                   src="/images/logo.png"
                   alt="VALNQIX Logo - A Brand under RHST E-Commerce Pvt. Ltd."
+                  title="VALNQIX Logo - A Brand under RHST E-Commerce Pvt. Ltd."
                   width={160}
                   height={48}
                   loading="lazy"

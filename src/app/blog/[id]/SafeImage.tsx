@@ -31,6 +31,7 @@ export default function SafeImage({
       src={imgSrc || fallbackSrc}
       onError={handleError}
       {...props}
+      title={props.title ?? props.alt}
     />
   );
 }

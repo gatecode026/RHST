@@ -9,10 +9,10 @@ import { CONSULTATION_FAQS } from '@/data/faqs';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import styles from './Consultation.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'IT Consultation Services | VALNQIX E-commerce & IT Solutions',
-  description: 'VALNQIX provides professional IT Consultation Services to help businesses make informed technology decisions. Our experienced consultants analyze your existing systems and recommend the right solutions.',
+  ...getPageSeo('/services/consultation'),
   alternates: {
     canonical: getCanonicalUrl('/services/consultation'),
   },
@@ -283,7 +283,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.splitImgWrapper}>
                   <img
                     src="/images/it_support_headset_operator.png"
-                    alt="IT Consulting Process"
+                    alt="IT infrastructure consultation process by Valnqix"
+                    title="IT infrastructure consultation process by Valnqix"
                     width={500} height={340} loading="lazy" decoding="async" className={styles.splitImg}
                   />
                 </div>
@@ -361,7 +362,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.whoNeedsImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20299%20(3).png"
-                    alt="Small & Medium Businesses"
+                    alt="IT consulting for small and medium businesses"
+                    title="IT consulting for small and medium businesses"
                     className={styles.whoNeedsImg}
                   />
                 </div>
@@ -373,7 +375,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.whoNeedsImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20300%20(4).png"
-                    alt="Corporate Organizations"
+                    alt="Enterprise IT consulting for corporate organizations"
+                    title="Enterprise IT consulting for corporate organizations"
                     className={styles.whoNeedsImg}
                   />
                 </div>
@@ -385,7 +388,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.whoNeedsImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20301%20(4).png"
-                    alt="Startups"
+                    alt="IT infrastructure consultation for startups"
+                    title="IT infrastructure consultation for startups"
                     className={styles.whoNeedsImg}
                   />
                 </div>
@@ -397,7 +401,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.whoNeedsImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20302%20(3).png"
-                    alt="Educational Institutions"
+                    alt="IT consulting for educational institutions"
+                    title="IT consulting for educational institutions"
                     className={styles.whoNeedsImg}
                   />
                 </div>
@@ -409,7 +414,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.whoNeedsImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20303%20(4).png"
-                    alt="Healthcare Sector"
+                    alt="IT consulting for the healthcare sector"
+                    title="IT consulting for the healthcare sector"
                     className={styles.whoNeedsImg}
                   />
                 </div>
@@ -421,7 +427,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.whoNeedsImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20304%20(4).png"
-                    alt="Retail Businesses"
+                    alt="IT consulting for retail businesses"
+                    title="IT consulting for retail businesses"
                     className={styles.whoNeedsImg}
                   />
                 </div>
@@ -433,7 +440,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.whoNeedsImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20305%20(4).png"
-                    alt="Growing Enterprises"
+                    alt="Enterprise IT consulting for growing businesses"
+                    title="Enterprise IT consulting for growing businesses"
                     className={styles.whoNeedsImg}
                   />
                 </div>
@@ -445,7 +453,8 @@ export default function ConsultationServicesPage() {
                 <div className={styles.whoNeedsImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20306%20(5).png"
-                    alt="Government Sector"
+                    alt="IT infrastructure consultation for the government sector"
+                    title="IT infrastructure consultation for the government sector"
                     className={styles.whoNeedsImg}
                   />
                 </div>

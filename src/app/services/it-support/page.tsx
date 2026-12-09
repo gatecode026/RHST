@@ -9,10 +9,10 @@ import { IT_SUPPORT_FAQS } from '@/data/faqs';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import styles from './ITSupport.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'IT Support & Repair Services | VALNQIX E-commerce & IT Solutions',
-  description: 'At VALNQIX, we provide professional IT Support and Repair Services to keep your technology systems running smoothly and efficiently. Explore our remote and on-site support options.',
+  ...getPageSeo('/services/it-support'),
   alternates: {
     canonical: getCanonicalUrl('/services/it-support'),
   },
@@ -187,7 +187,8 @@ export default function ITSupportPage() {
                 <div className={styles.splitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20297.png"
-                    alt="Remote IT Support"
+                    alt="Remote IT support services by Valnqix"
+                    title="Remote IT support services by Valnqix"
                     width={500} height={340} loading="lazy" decoding="async" className={styles.splitImg}
                   />
                 </div>
@@ -220,7 +221,8 @@ export default function ITSupportPage() {
                 <div className={styles.splitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20298.png"
-                    alt="On-Site IT Support"
+                    alt="On-site IT support services for offices"
+                    title="On-site IT support services for offices"
                     width={500} height={340} loading="lazy" decoding="async" className={styles.splitImg}
                   />
                 </div>
@@ -308,7 +310,8 @@ export default function ITSupportPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20299%20(1).png"
-                    alt="Small Businesses"
+                    alt="IT support services for small businesses"
+                    title="IT support services for small businesses"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -320,7 +323,8 @@ export default function ITSupportPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20300%20(1).png"
-                    alt="Corporate Offices"
+                    alt="Managed IT support for corporate offices"
+                    title="Managed IT support for corporate offices"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -332,7 +336,8 @@ export default function ITSupportPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20301.png"
-                    alt="Educational Institutions"
+                    alt="IT support services for educational institutions"
+                    title="IT support services for educational institutions"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -344,7 +349,8 @@ export default function ITSupportPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20302%20(1).png"
-                    alt="Healthcare Organisations"
+                    alt="IT support services for healthcare organisations"
+                    title="IT support services for healthcare organisations"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -356,7 +362,8 @@ export default function ITSupportPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20303%20(1).png"
-                    alt="Retail Businesses"
+                    alt="IT support services for retail businesses"
+                    title="IT support services for retail businesses"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -368,7 +375,8 @@ export default function ITSupportPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20304.png"
-                    alt="Startups"
+                    alt="Managed IT support for startups"
+                    title="Managed IT support for startups"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -380,7 +388,8 @@ export default function ITSupportPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20305%20(1).png"
-                    alt="Manufacturing Companies"
+                    alt="IT support services for manufacturing companies"
+                    title="IT support services for manufacturing companies"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -392,7 +401,8 @@ export default function ITSupportPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20306%20(1).png"
-                    alt="Service Providers"
+                    alt="IT support services for service providers"
+                    title="IT support services for service providers"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>

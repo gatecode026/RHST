@@ -85,7 +85,10 @@ export default function Hero() {
               <div className={styles.slideContent}>
                 {/* Text Left */}
                 <div className={styles.textContent}>
-                  <h1 className={styles.title}>{slide.title}</h1>
+                  {/* One H1 per page: the first slide's title; the other slides use H2 */}
+                  {idx === 0
+                    ? <h1 className={styles.title}>{slide.title}</h1>
+                    : <h2 className={styles.title}>{slide.title}</h2>}
                   <p className={styles.description}>{slide.subtitle}</p>
                   <a href={slide.link || '/products'} className={styles.ctaButton}>
                     {slide.ctaText || 'Shop Collection'}
@@ -98,6 +101,7 @@ export default function Hero() {
                     <Image
                       src={slide.image}
                       alt={slide.title}
+                      title={slide.title}
                       width={500}
                       height={500}
                       preload={idx === 0}

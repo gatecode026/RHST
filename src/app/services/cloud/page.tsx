@@ -9,10 +9,10 @@ import { CLOUD_FAQS } from '@/data/faqs';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import styles from './Cloud.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'Cloud Services | VALNQIX E-commerce & IT Solutions',
-  description: 'At VALNQIX, we provide customized Cloud solutions and support that are engineered to align with your business requirements. We help you migrate, manage, develop, and optimize your complete IT environments on the cloud.',
+  ...getPageSeo('/services/cloud'),
   alternates: {
     canonical: getCanonicalUrl('/services/cloud'),
   },
@@ -285,7 +285,8 @@ export default function CloudServicesPage() {
                 <div className={styles.splitImgWrapper}>
                   <img
                     src="/images/it_support_headset_operator.png"
-                    alt="Cloud Services Benefits"
+                    alt="Benefits of cloud services and virtual desktop infrastructure for business"
+                    title="Benefits of cloud services and virtual desktop infrastructure for business"
                     width={500} height={340} loading="lazy" decoding="async" className={styles.splitImg}
                   />
                 </div>
@@ -363,7 +364,8 @@ export default function CloudServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20299%20(3).png"
-                    alt="Small Businesses"
+                    alt="Cloud services for small businesses"
+                    title="Cloud services for small businesses"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -375,7 +377,8 @@ export default function CloudServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20300%20(4).png"
-                    alt="Corporate Organizations"
+                    alt="Cloud services for corporate organizations"
+                    title="Cloud services for corporate organizations"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -387,7 +390,8 @@ export default function CloudServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20301%20(4).png"
-                    alt="Startups"
+                    alt="Cloud services for startups"
+                    title="Cloud services for startups"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -399,7 +403,8 @@ export default function CloudServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20301.png"
-                    alt="Educational Institutions"
+                    alt="Cloud services for educational institutions"
+                    title="Cloud services for educational institutions"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -411,7 +416,8 @@ export default function CloudServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20303%20(4).png"
-                    alt="Healthcare Companies"
+                    alt="Cloud services for healthcare companies"
+                    title="Cloud services for healthcare companies"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -423,7 +429,8 @@ export default function CloudServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20304%20(4).png"
-                    alt="Retail Businesses"
+                    alt="Cloud services for retail businesses"
+                    title="Cloud services for retail businesses"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -435,7 +442,8 @@ export default function CloudServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20305%20(4).png"
-                    alt="Enterprise Organizations"
+                    alt="Cloud services for enterprise organizations"
+                    title="Cloud services for enterprise organizations"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -447,7 +455,8 @@ export default function CloudServicesPage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20306%20(4).png"
-                    alt="Remote Work Solutions"
+                    alt="Virtual desktop infrastructure for remote work"
+                    title="Virtual desktop infrastructure for remote work"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>

@@ -9,10 +9,10 @@ import { REPAIR_FAQS } from '@/data/faqs';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import styles from './RepairMaintenance.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'IT Repair & Maintenance Services | VALNQIX E-commerce & IT Solutions',
-  description: 'Explore the IT repair and maintenance services offered by VALNQIX IT-Ecommerce. We provide desktop and laptop repair, hardware setups, software configurations, network setups, database support, and security audits.',
+  ...getPageSeo('/services/repair-maintenance'),
   alternates: {
     canonical: getCanonicalUrl('/services/repair-maintenance'),
   },
@@ -252,7 +252,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.splitImgWrapper}>
                   <img
                     src="https://images.unsplash.com/photo-1548345680-f5475ea5df84?w=600&q=80"
-                    alt="IT Maintenance Services"
+                    alt="Computer repair and IT maintenance services by Valnqix"
+                    title="Computer repair and IT maintenance services by Valnqix"
                     width={500} height={340} loading="lazy" decoding="async" className={styles.splitImg}
                   />
                 </div>
@@ -330,7 +331,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20299%20(2).png"
-                    alt="Expert Technical Team"
+                    alt="Expert technical team for computer and motherboard repair"
+                    title="Expert technical team for computer and motherboard repair"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -342,7 +344,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/BUS.png"
-                    alt="Fast & Reliable Service"
+                    alt="Fast and reliable computer repair service"
+                    title="Fast and reliable computer repair service"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -354,7 +357,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20301%20(2).png"
-                    alt="Complete IT Problem Solutions"
+                    alt="Complete computer, motherboard and printer repair solutions"
+                    title="Complete computer, motherboard and printer repair solutions"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -366,7 +370,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20302%20(2).png"
-                    alt="Preventive Maintenance Support"
+                    alt="Preventive IT maintenance support"
+                    title="Preventive IT maintenance support"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -378,7 +383,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20303%20(2).png"
-                    alt="Improved Device Performance"
+                    alt="Improved device performance after computer repair"
+                    title="Improved device performance after computer repair"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -390,7 +396,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20304%20(2).png"
-                    alt="Cost-Effective IT Solutions"
+                    alt="Cost-effective computer and printer repair"
+                    title="Cost-effective computer and printer repair"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -402,7 +409,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20305%20(2).png"
-                    alt="Reduced Business Downtime"
+                    alt="Reduced business downtime with fast IT repair"
+                    title="Reduced business downtime with fast IT repair"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>
@@ -414,7 +422,8 @@ export default function RepairMaintenancePage() {
                 <div className={styles.benefitImgWrapper}>
                   <img
                     src="https://ik.imagekit.io/zp0tch54w/RHST/Rectangle%20306%20(2).png"
-                    alt="Customized Maintenance Plans"
+                    alt="Customized IT repair and maintenance plans"
+                    title="Customized IT repair and maintenance plans"
                     width={280} height={190} loading="lazy" decoding="async" className={styles.benefitImg}
                   />
                 </div>

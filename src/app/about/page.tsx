@@ -13,10 +13,10 @@ import { ABOUT_FAQS } from '@/data/faqs';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getOrganizationSchema, getBreadcrumbSchema } from '@/lib/schema';
 import styles from './About.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'About Us | VALNQIX E-commerce & IT Solutions',
-  description: 'Learn more about VALNQIX, our mission to connect people and businesses with top-tier technology, and our vision to lead digital transformation.',
+  ...getPageSeo('/about'),
   alternates: {
     canonical: getCanonicalUrl('/about'),
   },
@@ -68,6 +68,7 @@ export default function AboutPage() {
                 <img
                   src="https://ik.imagekit.io/zp0tch54w/RHST/igor-miske-CwVE4xCAA8Y-unsplash.png?tr=w-600,f-auto,q-80"
                   alt="VALNQIX Team Collaborating"
+                  title="VALNQIX Team Collaborating"
                   width={540}
                   height={360}
                   loading="lazy"

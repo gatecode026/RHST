@@ -118,6 +118,7 @@ export default function OurBlog({ className = '', initialBlogs = [] }: { classNa
                       <img
                         src={getOptimizedBlogImage(post.image)}
                         alt={post.title}
+                        title={post.title}
                         width={370}
                         height={264}
                         loading="lazy"

@@ -127,7 +127,8 @@ export default function BestSelling({ initialProducts = [] }: { initialProducts?
                   >
                     <img 
                       src={prod.image} 
-                      alt={prod.name} 
+                      alt={prod.name}
+                      title={prod.name}
                       width={180}
                       height={130}
                       loading="lazy"

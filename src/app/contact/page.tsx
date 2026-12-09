@@ -10,10 +10,10 @@ import ContactForm from '@/components/ContactForm';
 import { getCanonicalUrl } from '@/lib/seo';
 import { getBreadcrumbSchema } from '@/lib/schema';
 import styles from './Contact.module.css';
+import { getPageSeo } from '@/data/pageSeo';
 
 export const metadata: Metadata = {
-  title: 'Contact Us | VALNQIX E-commerce & IT Solutions',
-  description: 'Get in touch with VALNQIX (a brand under RHST E-Commerce Pvt. Ltd.). Contact our Noida corporate office or Jaipur headquarters for IT hardware procurement and quotations.',
+  ...getPageSeo('/contact'),
   alternates: {
     canonical: getCanonicalUrl('/contact'),
   },
